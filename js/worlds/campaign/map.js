@@ -9,9 +9,9 @@ const Crossing = {
   gate: { x: 14.5, y: 20.5 },
   arena: { left: 10, right: 19, top: 3, bottom: 13, doors: [{x:9.5,y:7.5},{x:19.5,y:7.5}] },
   chests: [
-    { id:'west', x:5.5, y:8.5, pool:["shield","orb","bow","sword"] },
-    { id:'treasure', x:14.5, y:4.5, pool:["tome","wand","shield","orb"], boss:true },
-    { id:'east', x:23.5, y:6.5, pool:["feather","moon","rune","skull"] },
+    { id:'west', x:5.5, y:8.5, tier:3, pool:["mace","axe","bow","sword","staff"] },
+    { id:'treasure', x:14.5, y:4.5, tier:4, pool:["sword","axe","mace","staff","bow"], boss:true },
+    { id:'east', x:23.5, y:6.5, tier:1, pool:["feather","moon","rune","bell"] },
   ],
   pockets: [
     // Watch defenders stay on their respective sides of the boss arena.
@@ -58,11 +58,11 @@ const Highroad = {
   name:'The Crownspan',
   shrines:[{name:'Pilgrim’s Rest',x:5.5,y:48.5},{name:'Chain Tower',x:26.5,y:25.5}],
   chests:[
-    {id:'pilgrim',x:8.5,y:45.5,pool:["bow","sword","feather","rune"]},
-    {id:'balcony',x:14.5,y:34.5,pool:["rune","feather","moon","bell"]},
-    {id:'chain',x:29.5,y:27.5,pool:["orb","shield","sword","bow"]},
-    {id:'sentry',x:40.5,y:10.5,pool:["moon","bell","feather","rune"]},
-    {id:'crown',x:46.5,y:10.5,pool:["wand","orb","sword","shield"]},
+    {id:'pilgrim',x:8.5,y:45.5,tier:1, pool:["bow","sword","mace","axe"]},
+    {id:'balcony',x:14.5,y:34.5,tier:1, pool:["rune","feather","moon","bell"]},
+    {id:'chain',x:29.5,y:27.5,tier:1, pool:["staff","axe","mace","bow"]},
+    {id:'sentry',x:40.5,y:10.5,tier:1, pool:["moon","bell","feather","rune"]},
+    {id:'crown',x:46.5,y:10.5,tier:2, pool:["bow","sword","staff","axe","mace"]},
   ],
   pockets: [
     // Rush the bow, then screen a ranged pair, then pin the player behind a golem.
@@ -76,13 +76,13 @@ const Shore = {
   name:'Lake of Bells',
   shrines:[{name:'Sunken Quay',x:25.5,y:34.5},{name:'Abbey Steps',x:43.5,y:13.5}],
   chests:[
-    {id:'quay',x:29.5,y:37.5,pool:["bow","sword","orb","shield"]},
-    {id:'ferry',x:9.5,y:45.5,pool:["shield","sword","bow","bell"]},
-    {id:'bells',x:6.5,y:30.5,pool:["moon","bell","skull","feather"]},
-    {id:'crypt',x:13.5,y:12.5,pool:["wand","orb","shield","skull"]},
-    {id:'cloister',x:30.5,y:8.5,pool:["rune","moon","bell","skull","feather"]},
-    {id:'reef',x:45.5,y:39.5,pool:["wand","sword","bow","orb"]},
-    {id:'spire',x:47.5,y:24.5,pool:["skull","bell","feather","rune"]},
+    {id:'quay',x:29.5,y:37.5,tier:2, pool:["bow","sword","staff","mace"]},
+    {id:'ferry',x:9.5,y:45.5,tier:2, pool:["axe","sword","bow","mace"]},
+    {id:'bells',x:6.5,y:30.5,tier:1, pool:["moon","bell","rune","feather"]},
+    {id:'crypt',x:13.5,y:12.5,tier:3, pool:["staff","mace","axe","sword","bow"]},
+    {id:'cloister',x:30.5,y:8.5,tier:1, pool:["rune","moon","bell","feather"]},
+    {id:'reef',x:45.5,y:39.5,tier:3, pool:["staff","sword","bow","axe"]},
+    {id:'spire',x:47.5,y:24.5,tier:1, pool:["moon","bell","feather","rune"]},
   ],
   pockets: [
     // Quay, ferry, west tower, crypt, cloister, abbey, reef and east causeway.

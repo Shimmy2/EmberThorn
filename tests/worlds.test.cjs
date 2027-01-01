@@ -385,11 +385,11 @@ test('bridge fights engage in groups of three, five and a golem with staggered a
   assert.ok(group(2).every(e=>e.awake));
 });
 
-test('campaign moves at 60% speed and offers six weapons while preserving legacy gear',()=>{
+test('campaign moves at 60% speed and offers five weapon classes while preserving legacy gear',()=>{
   const {world:w,find,CampaignWeapons,Caches,Pack,makeItem,Save}=boot('?world=2');
   startBridge(w,find,Pack);
-  assert.deepEqual([...CampaignWeapons].sort(),['bow','orb','shield','sword','tome','wand']);
-  assert.ok(Caches.filter(c=>c.pool.includes('tome')).every(c=>c.boss));
+  assert.deepEqual([...CampaignWeapons].sort(),['axe','bow','mace','staff','sword']);
+  assert.ok(Caches.every(c=>c.boss ? c.tier===4 : c.tier<4));
   const baseline=boot('').world;
   baseline.newRun();
   function distance(scene){
@@ -401,10 +401,10 @@ test('campaign moves at 60% speed and offers six weapons while preserving legacy
     return Math.hypot(p.x-x,p.y-y);
   }
   assert.ok(Math.abs(distance(w)/distance(baseline)-.6)<1e-8);
-  Pack.add(makeItem('axe'));
+  Pack.add(makeItem('orb'));
   assert.ok(Save.write());
   assert.ok(Save.load());
-  assert.ok(Pack.find('axe'));
+  assert.ok(Pack.find('orb'));
 });
 
 test('equipped Ash Sword that cleaves toward the mouse',()=>{
@@ -479,7 +479,7 @@ test('campaign chests store duplicate weapons without upgrading or equipping the
   const {world:w,Pack,Save,find,Highroad}=boot('?world=2');
   startBridge(w,find,Pack);
   const c=Highroad.chests[0];
-  w.run.rewards[c.id]=['sword','bow','rune'];
+  w.run.rewards[c.id]=['sword','bow','axe'];
   Object.assign(w.p,c);
   w.updatePrompt(true);
   assert.ok(w.claim(w.opts[0]));
@@ -510,4 +510,48 @@ test('full Stash keeps the chest available even when the Cube has room',()=>{
   assert.ok(w.claim(choice));
   assert.equal(Pack.war.length,1);
   assert.ok(Pack.find(choice.k,'stash'));
+});
+
+test('campaign weapons retain their class through all five tiers and mastery',()=>{
+  const {Pack,makeItem}=boot('?world=2');
+  const classes={bow:'shot',axe:'arc',mace:'arc',sword:'arc',staff:'lob'};
+  for(const [k,kind] of Object.entries(classes)){
+    const names=new Set();
+    let damage=0;
+    for(let lv=1;lv<=5;lv++){
+      const it=makeItem(k,lv);
+      names.add(Pack.name(it));
+      assert.ok(Pack.name(it).toLowerCase().endsWith(k));
+      assert.ok(Pack.dmg(it)>damage);
+      damage=Pack.dmg(it);
+      assert.equal(Pack.spec(it).kind,kind);
+      it.evo=true;
+      assert.equal(Pack.spec(it).kind,kind);
+      assert.equal(Pack.icon(it),k);
+      if(k==='bow')assert.equal(Pack.spec(it).shot,'p-arrow');
+    }
+    assert.equal(names.size,5);
+  }
+  const rogue=boot('');
+  assert.equal(rogue.Pack.spec(rogue.makeItem('axe')).kind,'boomerang');
+  const original=rogue.makeItem('bow',5);
+  original.evo=true;
+  assert.equal(rogue.Pack.spec(original).kind,'chain');
+});
+
+test('tiered bow cards match the stored item across a reload',()=>{
+  const {world:w,Highroad,Pack,Save,find}=boot('?world=2');
+  startBridge(w,find,Pack);
+  const c=Highroad.chests.find(c=>c.id==='crown');
+  w.run.rewards.crown=['bow','sword','axe'];
+  Object.assign(w.p,c);
+  w.updatePrompt(true);
+  assert.match(find('#opts').children[0].innerHTML,/Hunting Bow/);
+  assert.match(find('#opts').children[0].innerHTML,/Tier II/);
+  assert.ok(w.claim(w.opts[0]));
+  assert.ok(Save.load());
+  const bow=Pack.find('bow','stash');
+  assert.equal(bow.lv,2);
+  assert.equal(Pack.name(bow),'Hunting Bow');
+  assert.equal(Pack.slots.main.k,'sword');
 });

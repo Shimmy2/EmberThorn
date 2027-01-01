@@ -239,7 +239,7 @@ class CampaignWorld extends World {
       hint = 'F · Open chest';
       if (use) {
         this.pending=chest;
-        this.opts=r.rewards[chest.id].map(k=>({k,lv:1}));
+        this.opts=r.rewards[chest.id].map(k=>({k,lv:WEAPONS[k] ? chest.tier : 1}));
         Sound.play('chest');
         UI.draft();
       }
@@ -297,7 +297,7 @@ class CampaignWorld extends World {
 
   claim(o) {
     const chest=this.pending;
-    if(!chest || !this.opts.includes(o) || !this.stashReward(makeItem(o.k))) return false;
+    if(!chest || !this.opts.includes(o) || !this.stashReward(makeItem(o.k,o.lv))) return false;
     Sound.play('pick');
     this.run.opened.push(chest.id);
     this.caches.get(chest).destroy();
@@ -320,6 +320,7 @@ class CampaignWorld extends World {
     $('#spell-keys').textContent = 'R, right click, Q, E';
     $('#openpack').innerHTML='Cube <kbd>I</kbd>';
     $('#cube-title').textContent='Cube';
+    $('#tabs [data-t=evo]').textContent='Weapons';
     $('#inventory-help').textContent='Open your Cube and Stash';
     $('#together').hidden = true;
     $('#hearthB').hidden = true;
