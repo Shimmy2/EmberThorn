@@ -17,7 +17,7 @@ const BaseUI = {
     addEventListener('blur', () => { world.keys = {}; world.mouse.l = false; if (this.mode === 'play' && !Net.on) this.pause(); });
     addEventListener('keydown', e => {
       if (e.ctrlKey || e.metaKey || e.altKey) return; const c = e.code; if (c === 'KeyM') return this.toast(Sound.toggle() ? 'Sound off' : 'Sound on');
-      if (this.mode === 'play') { if (['Space', 'Tab', 'ArrowUp', 'ArrowDown'].includes(c)) e.preventDefault(); if (e.repeat) return; if (c === 'KeyI' || c === 'Tab') return this.pack(true); if (c === 'Escape') return this.pause(); if (c === 'KeyQ') world.castQ = 'q'; if (c === 'KeyE') world.castQ = 'e'; world.keys[c] = true; }
+      if (this.mode === 'play') { if (['Space', 'Tab', 'ArrowUp', 'ArrowDown'].includes(c)) e.preventDefault(); if (e.repeat) return; if (c === 'KeyI' || c === 'Tab') return this.pack(true); if (c === 'Escape') return this.pause(); if (campaignMode && c === 'KeyR') world.castQ = 'main'; if (c === 'KeyQ') world.castQ = 'q'; if (c === 'KeyE') world.castQ = 'e'; world.keys[c] = true; }
       else if (this.mode === 'pack') { if (c === 'KeyI' || c === 'Escape') { e.preventDefault(); return this.pack(false); } const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[c]; if (d && this.sel) { e.preventDefault(); this.tryMove(this.sel, this.sel.gx + d[0], this.sel.gy + d[1], this.sel.bag); } }
       else if (this.mode === 'draft' && c === 'KeyI' && world.chest) { this.mode = 'play'; this.pack(true); } else if (this.mode === 'draft' && /^Digit[123]$/.test(c)) $('#opts').children[c[5] - 1]?.click(); else if (this.mode === 'pause' && c === 'Escape') this.resume();
     });

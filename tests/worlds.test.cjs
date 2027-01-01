@@ -21,8 +21,9 @@ function boot(search, storage = new Map()) {
     getElementById(id){return this.querySelector('#'+id);}, querySelectorAll:()=>[], createElement:element, addEventListener(){},
     fonts:{load:()=>new Promise(()=>{})},
   };
+  const listeners = {};
   const ctx=vm.createContext({
-    document, location:{search}, URLSearchParams, addEventListener(){}, setInterval(){},
+    document, location:{search}, URLSearchParams, addEventListener(type,fn){ (listeners[type] ??= []).push(fn); }, setInterval(){},
     setTimeout(){}, matchMedia:()=>({matches:false}), Phaser:{Scene:class {}},
     localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
     innerWidth:1200,innerHeight:800,
@@ -41,7 +42,7 @@ function boot(search, storage = new Map()) {
     add:drawable(),mouse:{x:0,y:0},keys:{},cam:{},zoom:1,spr:drawable,bake(){},textStyle:{}});
   UI.toast=UI.banner=api.Sound.play=api.Sound.start=()=>{};
   UI.ready();
-  return {...api,storage,find:s=>document.querySelector(s)};
+  return {...api,storage,emit:(type,event)=>listeners[type].forEach(fn=>fn(event)),find:s=>document.querySelector(s)};
 }
 
 test('default World 1 still generates doors, saves, restores and advances to a boss',()=>{
@@ -129,4 +130,56 @@ test('campaign title preview and restarts cannot overwrite either saved game by 
   rogue.world.newRun();
   rogue.UI.died();
   assert.equal(storage.get(title.Save.KEY),saved);
+});
+
+test('campaign hold fires ready weapons independently, release recharges, R casts',()=>{
+  const {world:w,Pack,makeItem,emit,find}=boot('?world=2');
+  find('#play').onclick();
+  Pack.add(makeItem('orb'));
+  w.cur=[w.p.x+1,w.p.y];
+  w.ents=[];
+  const shots=[], spells=[];
+  w.fire=it=>shots.push(it.k);
+  w.cast=slot=>spells.push(slot);
+  const click={button:0,target:{closest:()=>false}};
+  w.hero(.5);
+  assert.deepEqual(shots,[]);
+  Pack.find('orb').auto=.2;
+  emit('mousedown',click);
+  w.hero(.01);
+  assert.deepEqual(shots,['bow']);
+  emit('mouseup',click);
+  w.hero(.05);
+  emit('mousedown',click);
+  w.hero(.01);
+  assert.deepEqual(shots,['bow']);
+  w.hero(.2);
+  assert.deepEqual(shots,['bow','orb']);
+  w.hero(.5);
+  assert.deepEqual(shots,['bow','orb','bow']);
+  assert.deepEqual(spells,[]);
+  emit('mouseup',click);
+  w.hero(3);
+  assert.equal(shots.length,3);
+  emit('keydown',{code:'KeyR'});
+  w.hero(.01);
+  assert.deepEqual(spells,['main']);
+  emit('mousedown',click);
+  w.hero(.01);
+  assert.deepEqual(shots.slice(3).sort(),['bow','orb']);
+});
+
+test('World 1 keeps proximity autofire and left-click spell',()=>{
+  const {world:w,Pack,makeItem}=boot('');
+  w.newRun();
+  Pack.add(makeItem('bow'));
+  w.cur=[w.p.x+1,w.p.y];
+  w.ents=[{x:w.p.x+1,y:w.p.y,d:{r:.2}}];
+  const actions=[];
+  w.fire=it=>actions.push(it.k);
+  w.cast=slot=>actions.push(slot);
+  w.hero(.5);
+  w.mouse.l=true;
+  w.hero(.01);
+  assert.deepEqual(actions,['bow','main']);
 });

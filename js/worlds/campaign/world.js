@@ -9,6 +9,7 @@ class CampaignWorld extends World {
     this.run = this.initialState();
     Pack.reset();
     Pack.add(makeItem('bow'));
+    Pack.find('bow').auto = 0;
     this.respawn();
   }
 
@@ -103,6 +104,8 @@ class CampaignWorld extends World {
   configureMenu() {
     $('#switch-world').textContent = 'World 1 · Roguelite';
     $('#mode-description').textContent = 'World 2 · The Ashen Crossing. Find the far side of the barred bridge. Press F near braziers, gates and chests.';
+    $('#aim-help').textContent = 'Aim and hold left click to fire your Warpack';
+    $('#spell-keys').textContent = 'R, right click, Q, E';
     $('#together').hidden = true;
     $('#hearthB').hidden = true;
     $('#restart').textContent = 'Return to checkpoint';

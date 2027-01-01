@@ -81,7 +81,7 @@ const BONDS = [
 ];
 const MAX_LV = 5, LV_XP = [0, 16, 48, 100, 170]; // kills a weapon needs for levels 1 to 5
 const BAGS = { war: { n: 'Warpack', w: 6, h: 5 }, stash: { n: 'Stash', w: 6, h: 3 } }; // only the Warpack fights
-const SLOTS = [['main', 'LMB'], ['rmb', 'RMB'], ['q', 'Q'], ['e', 'E']];
+const SLOTS = [['main', campaignMode ? 'R' : 'LMB'], ['rmb', 'RMB'], ['q', 'Q'], ['e', 'E']];
 
 const Pack = {
   items: [], slots: {}, sets: {}, bonds: {},

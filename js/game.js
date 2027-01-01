@@ -287,11 +287,22 @@ class World extends Phaser.Scene {
     if (sx || sy) { mx = sx + sy * 1.25; my = sy * 1.25 - sx; const l = hyp(mx, my); mx /= l; my /= l; if (!sx) { mx *= 1.2; my *= 1.2; } } if (this.botMove) [mx, my] = this.botMove;
     if (k.Space && p.dashCd <= 0) { p.dashCd = PLAYER.dash; p.dashT = .17; p.inv = Math.max(p.inv, .28); const a = mx || my ? Math.atan2(my, mx) : p.aim; p.dx = Math.cos(a) * 15; p.dy = Math.sin(a) * 15; Sound.play('dash'); this.burst(p.x, p.y, 0x8f8aa0, 8, 4); }
     p.moving = !!(mx || my); const sp = PLAYER.spd * (1 + .04 * Meta.rank('swift')) * (Pack.has('storm', 4) ? 1.15 : 1); if (p.dashT > 0) this.walk(p, p.dx * dt, p.dy * dt); else this.walk(p, mx * sp * dt, my * sp * dt); if (p.moving) p.walk += dt * 11;
-    if (this.mouse.l) this.castQ = this.castQ || (Pack.slots.main?.cd <= 0 && p.mana >= WEAPONS[Pack.slots.main.k].mana ? 'main' : null); if (this.castQ) { this.cast(this.castQ); this.castQ = null; }
+    if (!campaignMode && this.mouse.l) this.castQ = this.castQ || (Pack.slots.main?.cd <= 0 && p.mana >= WEAPONS[Pack.slots.main.k].mana ? 'main' : null); if (this.castQ) { this.cast(this.castQ); this.castQ = null; }
     let near = 99; for (const e of this.ents) if (!e.d.urn && !e.rise) near = Math.min(near, hyp(e.x - p.x, e.y - p.y) - e.d.r);
-    for (const it of Pack.war) if (WEAPONS[it.k]) { it.cd = Math.max(0, it.cd - dt); it.sw = Math.max(0, it.sw - dt); if ((it.auto -= dt) <= 0) { if (near < Pack.spec(it).range + 1.6) { it.auto = Pack.rate(it); this.fire(it); if (p.dead > 0) return; } else it.auto = .12; } }
-    if (Pack.has('storm', 3) && (this.sparkT -= dt) <= 0) { const [x, y] = this.target(9), e = this.near(x, y, 5); this.sparkT = e ? 2.5 : .3; if (e) this.strikeAt(e.x, e.y, 1, 24 + this.run.depth * 7, null); }
-    if (Pack.has('ice', 4) && (this.frostT -= dt) <= 0) { if (near < 4) { this.frostT = 7; this.ring(p.x, p.y, 4, 0x7fd8ff, .6); this.area_(p.x, p.y, 4, 10 + this.run.depth * 4, null, { freeze: 1.6 }); Sound.play('frost'); } else this.frostT = .4; }
+    const attacking = !campaignMode || this.mouse.l;
+    for (const it of Pack.war) if (WEAPONS[it.k]) {
+      it.cd = Math.max(0, it.cd - dt);
+      it.sw = Math.max(0, it.sw - dt);
+      it.auto = Math.max(0, it.auto - dt);
+      if (!attacking || it.auto > 0) continue;
+      if (campaignMode || near < Pack.spec(it).range + 1.6) {
+        it.auto = Pack.rate(it);
+        this.fire(it);
+        if (p.dead > 0) return;
+      } else it.auto = .12;
+    }
+    if (Pack.has('storm', 3) && (this.sparkT -= dt) <= 0 && attacking) { const [x, y] = this.target(9), e = this.near(x, y, 5); this.sparkT = e ? 2.5 : .3; if (e) this.strikeAt(e.x, e.y, 1, 24 + this.run.depth * 7, null); }
+    if (Pack.has('ice', 4) && (this.frostT -= dt) <= 0 && attacking) { if (near < 4) { this.frostT = 7; this.ring(p.x, p.y, 4, 0x7fd8ff, .6); this.area_(p.x, p.y, 4, 10 + this.run.depth * 4, null, { freeze: 1.6 }); Sound.play('frost'); } else this.frostT = .4; }
   }
   think(e, dt) {
     const p = this.aimOf(e), d = e.d; e.flash = Math.max(0, e.flash - dt); if (d.urn) return; if (e.rise > 0) { e.rise = Math.max(0, e.rise - dt); return; }

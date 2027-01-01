@@ -4,7 +4,7 @@ Open index.html for the original roguelite. Choose **World 2 · Campaign preview
 
 ## Campaign preview
 
-Start with a bow at West Watch. Use WASD to move, aim with the mouse, Space to dash, I for the Warpack and Esc to pause. Press F near a brazier to rest and set your checkpoint. Follow the candles up the west path and around the gallery. Look for a chest in the north alcove and reach the bridge gate from the east.
+Start with a bow at West Watch. Use WASD to move, aim with the mouse and hold left click to fire even at empty ground. Release to stop. Each weapon recharges independently. Use R, right click, Q and E for spells, Space to dash, I for the Warpack and Esc to pause. Press F near a brazier to rest and set your checkpoint. Follow the candles up the west path and around the gallery. Look for a chest in the north alcove and reach the bridge gate from the east.
 
 Resting, dying and continuing a save restore full health at your checkpoint and repopulate the area. Your pack, spell assignments, opened gate and claimed gallery chest persist. Loose items and enemy health reset. This is a solo test area, with no campaign ending yet.
 
