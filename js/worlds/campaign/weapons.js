@@ -39,6 +39,27 @@ if(campaignMode){
   BONDS.push(['Front Line','sword','push','mace','haste'],
     ['Hunting Party','axe','reach','bow','might'],
     ['Battle Magic','staff','might','mace','reach']);
+  // Number copies in equip order, regardless of inventory position or tier.
+  // Items coming from the Stash have no rank and join after existing copies.
+  const refreshPack=Pack.refresh;
+  Pack.refresh=function(){
+    refreshPack.call(this);
+    const ranks=new Map();
+    const equipped=this.war.filter(this.isWeapon);
+    equipped.sort((a,b)=>(a.copyRank || Infinity)-(b.copyRank || Infinity));
+    for(const it of this.items) if(it.bag!=='war') delete it.copyRank;
+    for(const it of equipped){
+      const rank=(ranks.get(it.k)||0)+1;
+      ranks.set(it.k,rank);
+      it.copyRank=rank;
+    }
+  };
+  Pack.cooldownPenalty=it=>it.copyRank>1 ? it.copyRank*20 : 0;
+  const baseRate=Pack.rate;
+  Pack.rate=function(it){
+    return baseRate.call(this,it)*(1+this.cooldownPenalty(it)/100);
+  };
+
   const originalName=Pack.name;
   Pack.name=function(it){
     const line=WeaponLines[it.k];

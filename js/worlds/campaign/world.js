@@ -187,24 +187,6 @@ class CampaignWorld extends World {
     } else RuneLinks.burst(this,it,this.p.x,this.p.y,damage);
   }
 
-  hero(dt) {
-    // Separate ready copies at the start of a volley. Never reset a running cooldown.
-    if(this.mouse.l){
-      const ready=new Map();
-      for(const item of Pack.war){
-        if(!Pack.isWeapon(item) || item.auto>dt) continue;
-        if(!ready.has(item.k)) ready.set(item.k,[]);
-        ready.get(item.k).push(item);
-      }
-      for(const copies of ready.values()){
-        for(let i=1;i<copies.length;i++){
-          copies[i].auto=dt+Pack.rate(copies[i])*i/copies.length;
-        }
-      }
-    }
-    super.hero(dt);
-  }
-
   think(e, dt) {
     if (!e.awake && !e.d.urn) {
       // Attacking gives away your position just beyond the bow's range.

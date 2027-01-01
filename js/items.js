@@ -130,7 +130,7 @@ const Pack = {
     const up = []; for (const w of this.war) if (this.isWeapon(w) && w.lv < MAX_LV) { w.xp += n; while (w.lv < MAX_LV && w.xp >= LV_XP[w.lv]) { w.lv++; if (!up.includes(w)) up.push(w); } } return up; },
   raise(it, n) { it.lv = Math.min(MAX_LV, it.lv + n); it.xp = Math.max(it.xp, LV_XP[it.lv - 1]); },
 };
-function makeItem(k, lv = 1) { lv = Math.min(MAX_LV, lv); return { k, lv, xp: LV_XP[lv - 1], evo: false, gx: 0, gy: 0, bag: 'war', cd: 0, auto: Math.random() * .4, fx: {}, kin: 0, swings: 0, sw: 0 }; }
+function makeItem(k, lv = 1) { lv = Math.min(MAX_LV, lv); return { k, lv, xp: LV_XP[lv - 1], evo: false, gx: 0, gy: 0, bag: 'war', cd: 0, auto: campaignMode ? 0 : Math.random() * .4, fx: {}, kin: 0, swings: 0, sw: 0 }; }
 
 // What stays with you between runs
 const UPGRADES = { vigor: ['Vigor', '15 more maximum health', 5, 20], might: ['Might', '6% more damage', 5, 25], swift: ['Swiftness', '4% more speed', 3, 25], mend: ['Mending', 'Heal 6 more after each room', 4, 20], fate: ['Fate', 'One more reroll in each run', 3, 30], forge: ['Old Steel', 'Weapons you find are one level higher', 2, 60] };

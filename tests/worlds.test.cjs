@@ -597,7 +597,7 @@ test('World 1 kills still give weapons XP and levels',()=>{
   assert.equal(sword.xp,16);
 });
 
-test('two ready swords hit independently and both recharge at their own rate',()=>{
+test('ready swords swing together then recharge independently',()=>{
   const {world:w,find,Pack,makeItem,UI}=boot('?world=2');
   startBridge(w,find,Pack);
   const a=Pack.slots.main, b=makeItem('sword');
@@ -606,7 +606,8 @@ test('two ready swords hit independently and both recharge at their own rate',()
   assert.match(find('#hotbar').innerHTML,/×2/);
   assert.equal(find('#mana').hidden,true);
   assert.equal(find('#slots').hidden,true);
-  a.auto=b.auto=0;
+  assert.equal(a.auto,0);
+  assert.equal(b.auto,0);
   const target=w.mob('brute',w.p.x+1.4,w.p.y);
   w.p.aim=0;
   w.cur=[target.x,target.y];
@@ -615,12 +616,14 @@ test('two ready swords hit independently and both recharge at their own rate',()
   const hp=target.hp;
   assert.ok(hp<target.max);
   assert.equal(a.swings,1);
-  assert.equal(b.swings,0);
-  for(let i=0;i<32;i++) w.hero(.01);
-  assert.ok(target.hp<hp);
-  assert.equal(a.swings,1);
   assert.equal(b.swings,1);
-  for(let i=0;i<64;i++) w.hero(.01);
+  assert.equal(a.auto,Pack.rate(a));
+  assert.equal(b.auto,Pack.rate(a)*1.4);
+  for(let i=0;i<65;i++) w.hero(.01);
+  assert.ok(target.hp<hp);
+  assert.equal(a.swings,2);
+  assert.equal(b.swings,1);
+  for(let i=0;i<24;i++) w.hero(.01);
   assert.equal(a.swings,2);
   assert.equal(b.swings,2);
 });
@@ -713,4 +716,41 @@ test('Focus Rune triggers an area attack for every class, including delayed rang
     }
     assert.ok(victim.hp<victim.max,key);
   }
+});
+
+test('campaign duplicates scale per type in equip order across swaps and reloads',()=>{
+  const {world:w,find,Pack,Save,makeItem}=boot('?world=2');
+  startBridge(w,find,Pack);
+  const swords=[Pack.slots.main];
+  for(let n=1;n<6;n++){
+    const sword=makeItem('sword',n);
+    Pack.add(sword,['stash']);
+    swords.push(sword);
+  }
+  for(const s of swords.slice(1).reverse()) assert.ok(Pack.send(s,'war'));
+  const order=[swords[0],...swords.slice(1).reverse()];
+  const check=(items)=>{
+    const base=Pack.rate(items[0]);
+    [0,40,60,80,100,120].forEach((penalty,i)=>{
+      assert.equal(Pack.cooldownPenalty(items[i]),penalty);
+      assert.equal(Pack.rate(items[i]),base*(1+penalty/100));
+    });
+  };
+  check(order);
+  const axe=makeItem('axe');
+  Pack.add(axe);
+  assert.equal(Pack.cooldownPenalty(axe),0);
+  assert.ok(Pack.send(order[0],'stash'));
+  assert.equal(Pack.cooldownPenalty(order[1]),0);
+  assert.ok(Pack.send(order[0],'war'));
+  check([...order.slice(1),order[0]]);
+  assert.ok(Save.write());
+  assert.ok(Save.load());
+  const restored=Pack.items.filter(it=>it.k==='sword');
+  check(Array.from(restored).reverse());
+  const rogue=boot('');
+  rogue.world.newRun();
+  const a=rogue.makeItem('sword'), b=rogue.makeItem('sword');
+  rogue.Pack.add(a); rogue.Pack.add(b);
+  assert.equal(rogue.Pack.rate(a),rogue.Pack.rate(b));
 });
