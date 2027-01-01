@@ -175,6 +175,7 @@ class World extends Phaser.Scene {
     const up = Pack.gain(e.d.xp); for (const w of up) { this.say(this.p.x, this.p.y, `${Pack.name(w)}  Lv ${w.lv}`, '#ffd070', .8, 120); Sound.play('level'); } if (up.length) UI.afterXp(up);
     if ((it && it.k === 'wand' && it.evo && Math.random() < .5) || (Pack.has('soul', 3) && Math.random() < .2)) this.raise(e.x, e.y);
     if (Pack.has('fire', 3)) this.later(.08, () => { this.ring(e.x, e.y, 1.5, 0xff8a2a, .3); this.area_(e.x, e.y, 1.5, 16 + this.run.depth * 5, null); Sound.play('fire'); }); if (Pack.has('venom', 4) && e.psn > 0) this.cloud(e.x, e.y, 1.4, 2.5, { fx: { poison: true } }, 6 + this.run.depth * 2);
+    if (campaignMode) return this.campaignKill(e);
     if (e.d.boss) { this.shake(14); this.ring(e.x, e.y, 8, 0xff8a2a, .9); Sound.play('roar'); this.waves = []; this.late = []; this.ents.filter(o => !o.d.urn).forEach(o => this.kill(o)); UI.boss(null); }
     else if (Math.random() < (e.k === 'brute' ? HEARTS.brute : HEARTS.mob)) this.drop('heart', e.x, e.y); else if (Math.random() < (e.champ ? 1 : .035)) { const o = Pack.items.filter(w => Pack.isWeapon(w) && w.lv < MAX_LV); this.drop(o.length && Math.random() < .5 ? pickFrom(o).k : pickFrom(Object.keys(Math.random() < .25 ? RELICS : WEAPONS)), e.x, e.y); }
     if (!Net.guest && !this.ents.some(o => !o.d.urn) && !this.waves.length && (this.p.dead <= 0 || Net.on)) this.later(.5, () => { if (!this.ents.some(o => !o.d.urn)) this.clearRoom(); });

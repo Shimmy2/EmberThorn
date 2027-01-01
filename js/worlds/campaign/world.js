@@ -2,7 +2,8 @@
 class CampaignWorld extends World {
   initialState() {
     return { floor: 0, depth: 0, seed: 20270101, coop: false, hp: 0, time: 0,
-      kills: 0, embers: 0, checkpoint: 0, shortcut: false, treasure: false };
+      kills: 0, embers: 0, checkpoint: 0, shortcut: false, treasure: false, west: false, east: false,
+      rewards: Object.fromEntries(Crossing.chests.map(c => [c.id, pickFrom(c.pool)])) };
   }
 
   newRun() {
@@ -22,7 +23,12 @@ class CampaignWorld extends World {
     this.mountRoom(buildCrossing);
     for (const [k,x,y] of Crossing.enemies) this.mob(k,x,y);
     this.gate = this.run.shortcut ? null : this.marker('bars', Crossing.gate);
-    this.galleryChest = this.run.treasure ? null : this.marker('chest', Crossing.treasure);
+    this.arenaCleared = false;
+    this.bars = [];
+    this.caches = new Map();
+    for (const c of Crossing.chests) {
+      if (!c.boss && !this.run[c.id]) this.caches.set(c, this.marker('chest', c));
+    }
     this.prompt = '';
     $('#died').hidden = true;
     $('#place').textContent = Crossing.name;
@@ -41,6 +47,59 @@ class CampaignWorld extends World {
   clearRoom() {}
   pointer() {}
 
+  sealArena(locked) {
+    for (const bar of this.bars) bar.destroy();
+    this.bars = [];
+    for (const door of Crossing.arena.doors) {
+      this.g[Math.floor(door.y)][Math.floor(door.x)] = locked ? T.PROP : T.FLOOR;
+      if (locked) this.bars.push(this.marker('bars', door));
+    }
+    this.findPaths();
+  }
+
+  enterArena() {
+    const a = Crossing.arena, p = this.p;
+    if (this.boss || this.arenaCleared || p.x < a.left+p.r || p.x > a.right-p.r ||
+        p.y < a.top || p.y >= a.bottom) return;
+    this.sealArena(true);
+    const b = this.boss = this.mob('bishop', 14.5, 7.5);
+    // Keep the fight inside the gallery. The original blink and summons use the whole map.
+    b.d = {...b.d, moves:['fan','ring','rain']};
+    b.hp = b.max = 650;
+    b.dmg = 16;
+    b.awake = true;
+    b.state = 'rest';
+    b.t = 1.5;
+    UI.boss(b);
+    UI.banner(b.d.n);
+    Sound.play('roar');
+  }
+
+  campaignKill(e) {
+    if (e !== this.boss) return;
+    this.boss = null;
+    for (const shot of this.shots) if (shot.foe === e) {
+      shot.life = 0;
+      shot.dmg = 0;
+    }
+    this.arenaCleared = true;
+    this.sealArena(false);
+    this.shake(10);
+    UI.boss(null);
+    UI.banner('Gallery unsealed');
+    for (const c of Crossing.chests) {
+      if (c.boss && !this.run[c.id]) this.caches.set(c, this.marker('chest', c));
+    }
+  }
+
+  // Keep patrols out of the doorway even when chasing the player.
+  walk(e, dx, dy) {
+    const a = Crossing.arena;
+    if (e.d && !e.d.boss && Math.abs(e.y - a.doors[0].y) < 1 &&
+        e.x+dx > a.left-1-e.d.r && e.x+dx < a.right+1+e.d.r) dx = 0;
+    super.walk(e, dx, dy);
+  }
+
   think(e, dt) {
     if (!e.awake && !e.d.urn && !e.flash &&
         (hyp(e.x-this.p.x,e.y-this.p.y) > 5 || !this.sees(e,this.p))) return;
@@ -50,6 +109,7 @@ class CampaignWorld extends World {
   step(dt) {
     super.step(dt);
     if (this.p.dead > 0) return;
+    this.enterArena();
     const use = this.keys.KeyF;
     this.keys.KeyF = false;
     this.updatePrompt(use);
@@ -59,8 +119,13 @@ class CampaignWorld extends World {
     const p = this.p, r = this.run;
     const near = at => hyp(at.x-p.x,at.y-p.y) < 1.65;
     const shrine = Crossing.shrines.findIndex(near);
+    const chest = [...this.caches.keys()].find(near);
     let hint = r.shortcut ? 'Bridge open · Return to West Watch' :
-      'Follow the candles north to East Watch';
+      'Follow the candles north to the gallery';
+    if (this.boss) hint = 'Doors sealed · Defeat the Bone Bishop';
+    else if (!this.arenaCleared && Crossing.arena.doors.some(near)) hint = 'Boss arena · Entering seals both doors';
+    else if (this.arenaCleared && !r.treasure) hint = 'Claim the chest at the north end of the gallery';
+    else if (this.arenaCleared && !r.shortcut) hint = 'Head east, then south to open the bridge';
     if (shrine >= 0) {
       hint = 'F · Rest at ' + Crossing.shrines[shrine].name + ' · Enemies return';
       if (use) {
@@ -82,15 +147,16 @@ class CampaignWorld extends World {
         UI.banner('Shortcut opened');
         this.persist();
       }
-    } else if (this.galleryChest && near(Crossing.treasure)) {
-      hint = 'F · Open the gallery chest';
-      if (use && this.take({it:makeItem(Crossing.treasure.item)})) {
-        r.treasure = true;
-        this.galleryChest.destroy();
-        this.galleryChest = null;
+    } else if (chest) {
+      hint = 'F · Open chest';
+      if (use && this.take({it:makeItem(r.rewards[chest.id])})) {
+        r[chest.id] = true;
+        this.caches.get(chest).destroy();
+        this.caches.delete(chest);
+        Sound.play('chest');
         this.persist();
       }
-    } else if (r.shortcut && p.x < 14) hint = 'Shortcut unlocked · Explore the gallery';
+    } else if (r.shortcut && p.x < 14 && p.y > 17) hint = 'Shortcut unlocked · Explore the gallery';
     if (hint !== this.prompt) {
       this.prompt = hint;
       $('#goal').textContent = hint;

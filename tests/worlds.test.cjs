@@ -31,7 +31,7 @@ function boot(search, storage = new Map()) {
   for (const [,file] of read('index.html').matchAll(/<script src="(js\/[^"]+)"/g)) {
     vm.runInContext(read(file),ctx,{filename:file});
   }
-  vm.runInContext('ART.bars = ART["p-arrow"] = ART["p-frost"] = {ox:.5,oy:.5,s:1}', ctx);
+  vm.runInContext('ART["p-soul"] = ART.bars = ART["p-arrow"] = ART["p-frost"] = {ox:.5,oy:.5,s:1}', ctx);
   const api=vm.runInContext('({world,World,CampaignWorld,UI,Save,Meta,Pack,makeItem,Crossing,MAP_W,Sound})',ctx);
   const {world:w,UI}=api;
   function drawable() {
@@ -81,8 +81,26 @@ test('World 2 supports a long route, a one-way unlock, a cache and a checkpoint 
   function use(x,y) { Object.assign(w.p,{x,y}); w.keys.KeyF=true; w.step(.01); }
   use(13.5,20.5);
   assert.equal(w.run.shortcut,false);
-  use(13.5,4.5);
-  assert.ok(Pack.find('orb'));
+  const rewards = w.run.rewards;
+  for (const c of Crossing.chests) assert.ok(c.pool.includes(rewards[c.id]));
+  use(5.5,8.5);
+  assert.ok(Pack.find(rewards.west));
+  use(9.5,7.5);
+  assert.equal(w.boss,null);
+  use(10.5,7.5);
+  assert.ok(w.boss);
+  assert.equal(w.caches.has(Crossing.chests[1]),false);
+  for (const d of Crossing.arena.doors) assert.ok(w.wallAt(d.x,d.y));
+  assert.equal(w.flow[8*MAP_W+21],-1);
+  const remaining=w.ents.length-1;
+  w.kill(w.boss);
+  assert.equal(w.ents.length,remaining);
+  assert.equal(w.boss,null);
+  for (const d of Crossing.arena.doors) assert.equal(w.wallAt(d.x,d.y),false);
+  use(14.5,4.5);
+  assert.ok(Pack.find(rewards.treasure));
+  use(23.5,6.5);
+  assert.ok(Pack.find(rewards.east));
   use(15.5,20.5);
   assert.equal(w.run.shortcut,true);
   use(7.5,20.5);
@@ -96,15 +114,15 @@ test('World 2 supports a long route, a one-way unlock, a cache and a checkpoint 
   assert.equal(w.p.hp,w.maxHp);
   assert.equal(w.p.x,21.5);
   assert.equal(w.gate,null);
-  assert.equal(w.galleryChest,null);
+  assert.equal(w.caches.size,0);
   assert.ok(Save.read());
   const next=boot('?world=2',storage);
   next.world.newRun();
   assert.ok(next.Save.load());
   assert.equal(next.world.run.checkpoint,1);
   assert.equal(next.world.gate,null);
-  assert.equal(next.world.galleryChest,null);
-  assert.ok(next.Pack.find('orb'));
+  assert.equal(next.world.caches.size,0);
+  for (const k of Object.values(rewards)) assert.ok(next.Pack.find(k));
   next.Meta.earn(5);
   assert.equal(storage.get('emberthorn-run'),'original');
   assert.equal(storage.get('emberthorn-1'),'{}');
@@ -182,4 +200,35 @@ test('World 1 keeps proximity autofire and left-click spell',()=>{
   w.mouse.l=true;
   w.hero(.01);
   assert.deepEqual(actions,['bow','main']);
+});
+
+test('campaign death resets a sealed arena and patrols, kills never roll loot',()=>{
+  const {world:w,find,Crossing,Pack}=boot('?world=2');
+  find('#play').onclick();
+  w.drop=()=>assert.fail('kill generated a drop');
+  for (const e of [...w.ents]) { e.champ=true; w.kill(e); }
+  assert.equal(Pack.items.length,1);
+  Object.assign(w.p,{x:18.5,y:7.5});
+  w.step(.01);
+  const boss=w.boss;
+  assert.ok(boss);
+  w.walk(w.p,.3,0);
+  assert.equal(w.p.x,18.5);
+  w.p.inv=0;
+  w.hurt(999);
+  w.p.dead=.001;
+  w.step(.01);
+  assert.equal(w.p.x,Crossing.shrines[0].x);
+  assert.equal(w.ents.length,Crossing.enemies.length);
+  assert.equal(w.boss,null);
+  assert.equal(w.bars.length,0);
+  Object.assign(w.p,{x:10.5,y:7.5});
+  w.step(.01);
+  assert.notEqual(w.boss,boss);
+  assert.equal(w.boss.hp,w.boss.max);
+  w.p.inv=30;
+  for (let i=0;i<190 && !w.shots.some(s=>s.foe===w.boss);i++) w.step(.02);
+  assert.ok(w.shots.some(s=>s.foe===w.boss));
+  w.kill(w.boss);
+  assert.equal(w.items.length,0);
 });
