@@ -4,6 +4,9 @@ Fiecare versiune pusă online primește un număr, iar pe GitHub are un commit c
 
 Cum crește numărul: o schimbare mică mărește ultima cifră (v0.1.2, v0.1.3). Una mare, cum ar fi niveluri sau sisteme noi, trece la v0.2.
 
+## v0.1.4 (1 ianuarie 2027)
+- „Pack” se numește acum „Inventory”. Warpack și Stash rămân cele două părți ale lui.
+
 ## v0.1.3 (1 ianuarie 2027)
 - Buton de ecran complet în colțul din dreapta sus, sau tasta F.
 
