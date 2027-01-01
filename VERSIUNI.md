@@ -4,6 +4,9 @@ Fiecare versiune pusă online primește un număr, iar pe GitHub are un commit c
 
 Cum crește numărul: o schimbare mică mărește ultima cifră (v0.1.2, v0.1.3). Una mare, cum ar fi niveluri sau sisteme noi, trece la v0.2.
 
+## v0.1.6 (1 ianuarie 2027)
+- Inimile pică doar după ce termini o cameră, cu șansa de 1 din 4. Monștrii și urnele nu mai lasă inimi.
+
 ## v0.1.5 (1 ianuarie 2027)
 - La fiecare armă selectată scrie cu ce arme face bond, iar în fila Bonds perechile ei apar primele.
 

@@ -9,7 +9,7 @@ const hex = k => parseInt(GLOW[k].slice(1), 16);
 // reach: how close it must be to attack, wind: warning before the hit, rest: pause after it
 // From the second floor on, each room adds this much on top of the steady growth; champions is how many per floor lead a normal room
 const LATE = { hp: .12, dmg: .12, haste: .1, champions: [0, 1, 2] };
-const HEARTS = { urn: .1, brute: .3, mob: .03 }; // chance to drop a heart
+const HEARTS = .25; // chance that a heart drops once a room is cleared; nothing else drops hearts
 const MOBS = {
   skel: { n: 'Skeleton', hp: 46, dmg: 11, spd: 2.5, r: .3, s: .62, xp: 1, reach: .95, wind: .4, rest: .8, foot: 64 },
   imp: { n: 'Cinder Imp', hp: 22, dmg: 7, spd: 3.5, r: .24, s: .5, xp: 1, reach: .75, wind: .25, rest: .7, foot: 46 },
@@ -95,7 +95,7 @@ class World extends Phaser.Scene {
   clearRoom() {
     if (this.cleared) return; this.cleared = true; const r = this.run, p = this.p; if (Net.on && p.dead > 0) this.rise(.4); const pay = 3 + r.floor * 2 + (r.type === 'elite' ? 6 : 0) + (r.type === 'boss' ? 20 : 0); r.embers += pay; Meta.earn(pay); this.shots = this.shots.filter(s => !s.foe || void this.recycle(s)); p.hp = Math.min(this.maxHp, p.hp + 6 * Meta.rank('mend') + (r.type === 'boss' ? 999 : 0)); Sound.play('holy'); UI.cleared(pay);
     if (r.final) { this.won = true; if (!r.coop) Save.clear(); Meta.d.wins++; Meta.save(); return this.later(2.2, () => UI.end(true)); }
-    const c = this.map.chest, near = hyp(c.x - p.x, c.y - p.y) < 1 ? { x: c.x + 1, y: c.y } : c, at = this.blocked(near.x, near.y, .3) ? c : near; this.placeChest(at); this.burst(at.x, at.y, 0xffd070, 16); this.opts = this.rewards(); Save.write();
+    const c = this.map.chest, near = hyp(c.x - p.x, c.y - p.y) < 1 ? { x: c.x + 1, y: c.y } : c, at = this.blocked(near.x, near.y, .3) ? c : near; this.placeChest(at); this.burst(at.x, at.y, 0xffd070, 16); if (r.type !== 'boss' && Math.random() < HEARTS) this.drop('heart', at.x, at.y); this.opts = this.rewards(); Save.write();
   }
   placeChest({ x, y }) { const [px, py] = iso(x, y); this.chest = { x, y, px, py, s: this.spr('chest', px, py, .72).setDepth(py) }; this.glow(x, y, 170); }
   rise(f) { const p = this.p; p.dead = 0; p.hp = this.maxHp * f; p.inv = 2; p.revive = 0; $('#died').hidden = true; this.ring(p.x, p.y, 2.5, 0xffd968, .6); this.burst(p.x, p.y, 0xffe9a0, 20); Sound.play('holy'); }
@@ -164,13 +164,13 @@ class World extends Phaser.Scene {
   cloud(x, y, r, t, it, d) { if (this.ghost) d = 0; if (this.clouds.length > 9) this.clouds.shift(); this.clouds.push({ x, y, r, t, tick: 0, it, d, ph: rand(0, 6) }); }
   kill(e, it) {
     if (e.gone) return; e.hp = 0; e.gone = true; this.ents.splice(this.ents.indexOf(e), 1); e.s.destroy();
-    if (e.d.urn) { Sound.play('urn'); this.burst(e.x, e.y, 0xb98a5a, 10); if (Math.random() < HEARTS.urn) this.drop('heart', e.x, e.y); return; }
+    if (e.d.urn) { Sound.play('urn'); this.burst(e.x, e.y, 0xb98a5a, 10); return; }
     Sound.play('die'); this.burst(e.x, e.y, e.k === 'imp' || e.d.r > .5 ? 0xff7a2a : 0xe2d8b8, e.d.boss ? 60 : 9, 34, e.d.boss ? 380 : 160); this.run.kills++;
     const up = Pack.gain(e.d.xp); for (const w of up) { this.say(this.p.x, this.p.y, `${Pack.name(w)}  Lv ${w.lv}`, '#ffd070', .8, 120); Sound.play('level'); } if (up.length) UI.afterXp(up);
     if ((it && it.k === 'wand' && it.evo && Math.random() < .5) || (Pack.has('soul', 3) && Math.random() < .2)) this.raise(e.x, e.y);
     if (Pack.has('fire', 3)) this.later(.08, () => { this.ring(e.x, e.y, 1.5, 0xff8a2a, .3); this.area_(e.x, e.y, 1.5, 16 + this.run.depth * 5, null); Sound.play('fire'); }); if (Pack.has('venom', 4) && e.psn > 0) this.cloud(e.x, e.y, 1.4, 2.5, { fx: { poison: true } }, 6 + this.run.depth * 2);
     if (e.d.boss) { this.shake(14); this.ring(e.x, e.y, 8, 0xff8a2a, .9); Sound.play('roar'); this.waves = []; this.late = []; this.ents.filter(o => !o.d.urn).forEach(o => this.kill(o)); UI.boss(null); }
-    else if (Math.random() < (e.k === 'brute' ? HEARTS.brute : HEARTS.mob)) this.drop('heart', e.x, e.y); else if (Math.random() < (e.champ ? 1 : .035)) { const o = Pack.items.filter(w => Pack.isWeapon(w) && w.lv < MAX_LV); this.drop(o.length && Math.random() < .5 ? pickFrom(o).k : pickFrom(Object.keys(Math.random() < .25 ? RELICS : WEAPONS)), e.x, e.y); }
+    else if (Math.random() < (e.champ ? 1 : .035)) { const o = Pack.items.filter(w => Pack.isWeapon(w) && w.lv < MAX_LV); this.drop(o.length && Math.random() < .5 ? pickFrom(o).k : pickFrom(Object.keys(Math.random() < .25 ? RELICS : WEAPONS)), e.x, e.y); }
     if (!Net.guest && !this.ents.some(o => !o.d.urn) && !this.waves.length && (this.p.dead <= 0 || Net.on)) this.later(.5, () => { if (!this.ents.some(o => !o.d.urn)) this.clearRoom(); });
   }
   raise(x, y, life = 11) { if (this.ghost || this.blocked(x, y, .28)) return; if (Pack.has('soul', 4)) life *= 1.6; if (this.allies.length >= 6) { const o = this.allies.shift(); o.s.destroy(); } const a = { x, y, r: .28, t: 0, life, walk: 0, dir: 1 }; a.in = this.add.container(0, 0, [this.spr('skel-l'), this.spr('skel-r'), this.spr('skel-a', 50, -10), this.spr('thrall-b')]).setScale(.6); a.s = this.add.container(0, 0, [this.add.image(0, 0, 'shadow'), a.in]); a.foot = -36; this.place(a); this.allies.push(a); this.burst(x, y, 0x35ff8a, 8); Sound.play('soul'); }
