@@ -202,7 +202,18 @@ class World extends Phaser.Scene {
   target(r) { const p = this.p, [cx, cy] = this.cur, d = hyp(cx - p.x, cy - p.y), a = p.aim, q = Math.min(this.reachTo(a, r), d); return [p.x + Math.cos(a) * q, p.y + Math.sin(a) * q]; }
   fire(it) {
     const p = this.p, s = Pack.spec(it), dmg = Pack.dmg(it), a = p.aim, n = s.n, col = hex(s.set), fan = i => a + (i - (n - 1) / 2) * s.spread; it.swings++; it.sw = .2; if (it === (p.mate ? p.main : Pack.slots.main)) { p.swing = p.swingMax = Math.min(.24, Pack.rate(it)); p.side = -p.side; }
-    if (s.kind === 'arc') { for (const e of this.ents.slice()) { const q = hyp(e.x - p.x, e.y - p.y); if (q < s.range + e.d.r && (q < .7 || angDiff(Math.atan2(e.y - p.y, e.x - p.x), a) < s.half + e.d.r / q) && this.sees(p, e)) this.hit(e, dmg, it, { kb: s.kb }); } this.arc(p.x, p.y, a, s.half, s.range * .45, s.range, it.evo || s.set !== 'fire' ? col : 0xdfe6f2, it.k === 'maul' ? .26 : .19); Sound.play('swing'); }
+    if (s.kind === 'arc') {
+      let target=null, best=Infinity;
+      for(const e of this.ents.slice()){
+        const q=hyp(e.x-p.x,e.y-p.y);
+        if(q>=s.range+e.d.r) continue;
+        const angle=angDiff(Math.atan2(e.y-p.y,e.x-p.x),a);
+        if((q>=.7 && angle>=s.half+e.d.r/q) || !this.sees(p,e)) continue;
+        if(!s.single) this.hit(e,dmg,it,{kb:s.kb});
+        else if(!e.rise && angle+q*.1<best){ target=e; best=angle+q*.1; }
+      }
+      if(target) this.hit(target,dmg,it,{kb:s.kb});
+      this.arc(p.x, p.y, a, s.half, s.range * .45, s.range, it.evo || s.set !== 'fire' ? col : 0xdfe6f2, it.k === 'maul' ? .26 : .19); Sound.play('swing'); }
     if (s.kind === 'line') { for (let i = 0; i < n; i++) { this.line(fan(i), s.range, s.wide, dmg, it, { kb: s.kb }); this.streak(p.x, p.y, fan(i), s.range, s.wide, col); } Sound.play('swing'); }
     if (s.kind === 'beam') { for (let i = 0; i < n; i++) { const L = this.reachTo(fan(i), s.range); this.line(fan(i), L, s.wide, dmg, it, { kb: 0 }); this.streak(p.x, p.y, fan(i), L, s.wide * 1.5, col, .28, false); } Sound.play('holy'); }
     if (s.kind === 'shot') { const m = (s.aimed || n < 2) && s.shot !== 'p-fang'; for (let i = 0; i < n; i++) this.shot(it, fan(i), { k: s.shot, dmg, spd: s.spd, life: s.range / s.spd, pierce: s.pierce, burst: s.burst, bounce: s.bounce, freeze: s.freeze, seek: s.seek, kb: s.kb, raise: s.raise, s: m ? 1 : .9 }); Sound.play({ 'p-frost': 'frost', 'p-soul': 'soul' }[s.shot] || 'shoot'); }
@@ -288,7 +299,7 @@ class World extends Phaser.Scene {
     if (sx || sy) { mx = sx + sy * 1.25; my = sy * 1.25 - sx; const l = hyp(mx, my); mx /= l; my /= l; if (!sx) { mx *= 1.2; my *= 1.2; } } if (this.botMove) [mx, my] = this.botMove;
     if (k.Space && p.dashCd <= 0) { p.dashCd = PLAYER.dash; p.dashT = .17; p.inv = Math.max(p.inv, .28); const a = mx || my ? Math.atan2(my, mx) : p.aim; p.dx = Math.cos(a) * 15; p.dy = Math.sin(a) * 15; Sound.play('dash'); this.burst(p.x, p.y, 0x8f8aa0, 8, 4); }
     p.moving = !!(mx || my); const sp = PLAYER.spd * (this.moveSpeedScale ?? 1) * (1 + .04 * Meta.rank('swift')) * (Pack.has('storm', 4) ? 1.15 : 1); if (p.dashT > 0) this.walk(p, p.dx * dt, p.dy * dt); else this.walk(p, mx * sp * dt, my * sp * dt); if (p.moving) p.walk += dt * 11 * (this.moveSpeedScale ?? 1);
-    if (!campaignMode && this.mouse.l) this.castQ = this.castQ || (Pack.slots.main?.cd <= 0 && p.mana >= WEAPONS[Pack.slots.main.k].mana ? 'main' : null); if (this.castQ) { this.cast(this.castQ); this.castQ = null; }
+    if (!campaignMode && this.mouse.l) this.castQ = this.castQ || (Pack.slots.main?.cd <= 0 && p.mana >= WEAPONS[Pack.slots.main.k].mana ? 'main' : null); if (this.castQ) { if (!campaignMode) this.cast(this.castQ); this.castQ = null; }
     let near = 99; for (const e of this.ents) if (!e.d.urn && !e.rise) near = Math.min(near, hyp(e.x - p.x, e.y - p.y) - e.d.r);
     const attacking = !campaignMode || this.mouse.l;
     for (const it of Pack.war) if (WEAPONS[it.k]) {

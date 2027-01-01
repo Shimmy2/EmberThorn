@@ -53,3 +53,8 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 20px; text-align: 
 #died.two { font-size: 30px; }
 @media (max-height: 660px) { #title h1 { font-size: 52px; margin: 0; } #title .vine { width: 380px; } #title p { margin: 6px auto; } #title .btn.big { padding: 9px 16px; font-size: 17px; } }
 #contt { color: #ffc873; font-weight: 700; margin: 4px 0 14px; } #savet { min-height: 1.5em; margin-top: 18px; }
+
+#hotbar.campaign-weapons { min-width: 210px; justify-content: center; flex-wrap: wrap; max-width: 42vw; }
+.campaign-weapons span { position: relative; display: grid; place-items: center; width: 42px; height: 48px; background: var(--ink); border: 1px solid var(--gold); }
+.campaign-weapons svg { width: 34px; height: 42px; }
+.campaign-weapons b { position: absolute; bottom: -3px; right: -4px; background: #100e16; color: var(--gold); padding: 0 3px; font-size: 15px; }

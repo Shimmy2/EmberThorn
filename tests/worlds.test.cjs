@@ -31,7 +31,7 @@ function boot(search, storage = new Map()) {
   for (const [,file] of read('index.html').matchAll(/<script src="(js\/[^"]+)"/g)) {
     vm.runInContext(read(file),ctx,{filename:file});
   }
-  vm.runInContext('ART["p-soul"] = ART.bars = ART["p-arrow"] = ART["p-frost"] = {ox:.5,oy:.5,s:1}', ctx);
+  vm.runInContext('ART["p-fire"] = ART["p-soul"] = ART.bars = ART["p-arrow"] = ART["p-frost"] = {ox:.5,oy:.5,s:1}', ctx);
   const api=vm.runInContext('({world,World,CampaignWorld,UI,Save,Meta,Pack,makeItem,Armory,Crossing,Highroad,Shore,Passages,Caches,Watches,CampaignWeapons,MAP_W,Sound})',ctx);
   const {world:w,UI}=api;
   function drawable() {
@@ -161,7 +161,7 @@ test('campaign title preview and restarts cannot overwrite either saved game by 
   assert.equal(storage.get(title.Save.KEY),saved);
 });
 
-test('campaign hold fires ready weapons independently, release recharges, R casts',()=>{
+test('campaign hold fires ready weapons independently, release recharges, specials disabled',()=>{
   const {world:w,Pack,makeItem,emit,find}=boot('?world=2');
   startBridge(w,find,Pack);
   Pack.add(makeItem('orb'));
@@ -190,9 +190,13 @@ test('campaign hold fires ready weapons independently, release recharges, R cast
   emit('mouseup',click);
   w.hero(3);
   assert.equal(shots.length,3);
-  emit('keydown',{code:'KeyR'});
+  for(const code of ['KeyR','KeyQ','KeyE']){
+    emit('keydown',{code});
+    w.hero(.01);
+  }
+  emit('mousedown',{...click,button:2});
   w.hero(.01);
-  assert.deepEqual(spells,['main']);
+  assert.deepEqual(spells,[]);
   emit('mousedown',click);
   w.hero(.01);
   assert.deepEqual(shots.slice(3).sort(),['orb','sword']);
@@ -591,4 +595,47 @@ test('World 1 kills still give weapons XP and levels',()=>{
   w.kill(w.mob('skel',w.p.x+1,w.p.y));
   assert.equal(sword.lv,2);
   assert.equal(sword.xp,16);
+});
+
+test('two ready swords hit independently and both recharge at their own rate',()=>{
+  const {world:w,find,Pack,makeItem,UI}=boot('?world=2');
+  startBridge(w,find,Pack);
+  const a=Pack.slots.main, b=makeItem('sword');
+  Pack.add(b);
+  UI.refresh();
+  assert.match(find('#hotbar').innerHTML,/×2/);
+  assert.equal(find('#mana').hidden,true);
+  assert.equal(find('#slots').hidden,true);
+  a.auto=b.auto=0;
+  const target=w.mob('brute',w.p.x+1.4,w.p.y);
+  w.p.aim=0;
+  w.cur=[target.x,target.y];
+  w.mouse.l=true;
+  w.hero(.01);
+  const hp=target.hp;
+  assert.ok(hp<target.max);
+  assert.equal(a.swings,1);
+  assert.equal(b.swings,0);
+  for(let i=0;i<32;i++) w.hero(.01);
+  assert.ok(target.hp<hp);
+  assert.equal(a.swings,1);
+  assert.equal(b.swings,1);
+  for(let i=0;i<64;i++) w.hero(.01);
+  assert.equal(a.swings,2);
+  assert.equal(b.swings,2);
+});
+
+test('maces and bows hit one foe, swords, axes and staffs hit groups',()=>{
+  for(const key of ['mace','bow','sword','axe','staff']){
+    const {world:w,find,Pack,makeItem}=boot('?world=2');
+    startBridge(w,find,Pack);
+    const it=makeItem(key);
+    const x=w.p.x, y=w.p.y;
+    const a=w.mob('brute',x+1.3,y), b=w.mob('brute',x+2.1,y+.15);
+    w.p.aim=0; w.cur=[x+1.6,y];
+    w.fire(it);
+    for(let i=0;i<45;i++) w.fly(.01);
+    assert.ok(a.hp<a.max,key);
+    assert.equal(b.hp<b.max,['sword','axe','staff'].includes(key),key);
+  }
 });

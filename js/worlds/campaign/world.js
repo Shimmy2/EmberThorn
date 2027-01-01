@@ -166,6 +166,24 @@ class CampaignWorld extends World {
     for(const ally of this.ents) if(ally.group===e.group) ally.awake=true;
   }
 
+  hero(dt) {
+    // Separate ready copies at the start of a volley. Never reset a running cooldown.
+    if(this.mouse.l){
+      const ready=new Map();
+      for(const item of Pack.war){
+        if(!Pack.isWeapon(item) || item.auto>dt) continue;
+        if(!ready.has(item.k)) ready.set(item.k,[]);
+        ready.get(item.k).push(item);
+      }
+      for(const copies of ready.values()){
+        for(let i=1;i<copies.length;i++){
+          copies[i].auto=dt+Pack.rate(copies[i])*i/copies.length;
+        }
+      }
+    }
+    super.hero(dt);
+  }
+
   think(e, dt) {
     if (!e.awake && !e.d.urn) {
       // Attacking gives away your position just beyond the bow's range.
@@ -317,7 +335,10 @@ class CampaignWorld extends World {
     $('#switch-world').textContent = 'World 1 · Roguelite';
     $('#mode-description').textContent = 'World 2 · Find your first weapon in the Old Armoury. Press F to interact and I to open the Cube.';
     $('#aim-help').textContent = 'Aim and hold left click to fire your Cube weapons';
-    $('#spell-keys').textContent = 'R, right click, Q, E';
+    $('#spell-keys').textContent = 'Cube';
+    $('#spell-help').textContent = 'Each equipped weapon attacks independently. Copies stack.';
+    $('#mana').hidden=$('#slots').hidden=true;
+    $('#hotbar').classList.add('campaign-weapons');
     $('#openpack').innerHTML='Cube <kbd>I</kbd>';
     $('#cube-title').textContent='Cube';
     $('#tabs [data-t=evo]').textContent='Weapons';
@@ -352,6 +373,10 @@ class CampaignWorld extends World {
 const CampaignUI = {
   refresh(){
     BaseUI.refresh.call(this);
+    const counts=new Map();
+    for(const it of Pack.war) if(Pack.isWeapon(it)) counts.set(it.k,(counts.get(it.k)||0)+1);
+    $('#hotbar').innerHTML=Array.from(counts,([k,n])=>
+      `<span>${iconSVG(k)}${n>1?'<b>×'+n+'</b>':''}</span>`).join('');
     if(this.mode==='pack'){
       const training=this.w.area===Armory && Pack.find('sword');
       $('#cube-title').textContent=training && !Pack.find('sword','war') ? 'Cube · Drag sword here' :

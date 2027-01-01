@@ -17,20 +17,27 @@ if(campaignMode){
     // Use the ordinary silhouette even after the final relic upgrade.
     d.evo=key;
   }
+  Object.assign(WEAPONS.sword,{role:'Cleave',t:'Cut through enemies in a forward arc.'});
+  Object.assign(WEAPONS.staff,{role:'Ranged area',dmg:29,r:1.75});
   Object.assign(WEAPONS.bow,{
-    et:'Each arrow pierces two enemies and flies farther.',
-    e:{pierce:2,range:11},
+    role:'Single target',dmg:25,t:'Fire a long-range arrow at the first enemy in its path.',
+    et:'Arrows travel faster and farther.',
+    e:{spd:21,range:11},
   });
   Object.assign(WEAPONS.axe,{
-    set:'ice',kind:'arc',range:2.4,dmg:39,half:1.45,kb:4,
+    role:'Wide cleave',set:'ice',kind:'arc',range:2.6,dmg:43,half:1.55,kb:4,
     t:'A slow, heavy swing that cleaves a wide arc.',
-    sp:['nova','Ground Slam','Slam the ground to hit nearby enemies.',{r:3,m:1.8}],
     et:'Cleave a wider arc with greater reach.',e:{half:1.8,range:3},
   });
-  Object.assign(WEAPONS.mace,{range:2.2,dmg:28});
+  Object.assign(WEAPONS.mace,{
+    role:'Single target',range:2.2,dmg:54,half:.9,single:true,ring:null,
+    t:'Crush one enemy in front of you with a heavy blow.',
+    et:'Strike one enemy with greater reach and knockback.',
+    e:{range:2.7,kb:7},
+  });
   // Keep the five families useful together, including mixed melee and ranged builds.
   BONDS.push(['Front Line','sword','push','mace','haste'],
-    ['Hunting Party','axe','reach','bow','pierce'],
+    ['Hunting Party','axe','reach','bow','might'],
     ['Battle Magic','staff','might','mace','reach']);
   const originalName=Pack.name;
   Pack.name=function(it){
