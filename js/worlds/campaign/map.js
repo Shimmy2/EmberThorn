@@ -96,8 +96,31 @@ const Shore = {
     [['craw',35,35],['skel',36,37],['arch',38,35]],
   ],
 };
+// A quiet approach before the first patrol. Append its checkpoint so older saves
+// still resolve to the same watch.
+const Armory={
+  name:'The Old Armoury', shrines:[{name:'The Old Armoury',x:19.5,y:19.5}],
+  chest:{x:13.5,y:13.5}, exit:{x:5.5,y:4.5}, pockets:[], chests:[],
+};
+function buildArmory(start){
+  const g=Array.from({length:MAP_H},()=>Array(MAP_W).fill(T.WALL));
+  for(let i=6;i<=19;i++){
+    const r=i===13 || i===6 ? 3 : 2;
+    for(let y=Math.max(4,i-r);y<=i+r;y++)g[y].fill(T.FLOOR,i-r,i+r+1);
+  }
+  const props=[];
+  for(const i of [6,10,13,16,19]) for(const side of [-1,1]){
+    const x=i+2*side,y=i-2*side;
+    g[y][x]=T.PROP;
+    props.push({k:i===10 || i===16?'pillar':'brazier',x:x+.5,y:y+.5});
+  }
+  const door={x:5,y:3,fx:Armory.exit.x,fy:Armory.exit.y,type:'fire',side:'L'};
+  return {g,start,props,n:Armory.name,F:{n:Armory.name,tint:0xe9efff,deco:5,vines:.18},
+    ox:3,oy:4,w:19,h:18,doors:[door],urns:[],
+    decor:[8,11,15,18].flatMap(i=>[-1,1].map(s=>({k:'candle',x:i+s+.5,y:i-s+.5})))};
+}
 const Regions = {bridge:Highroad, shore:Shore, crossing:Crossing};
-const Watches = [Crossing,Highroad,Shore].flatMap(area=>area.shrines.map(s=>({...s,area})));
+const Watches = [Crossing,Highroad,Shore,Armory].flatMap(area=>area.shrines.map(s=>({...s,area})));
 const Caches = Object.values(Regions).flatMap(a=>a.chests);
 const CampaignWeapons = new Set(Caches.flatMap(c=>c.pool).filter(k=>WEAPONS[k]));
 function passage(a,x,y,b,u,v,forward,back) {

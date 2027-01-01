@@ -4,7 +4,7 @@ Open index.html for the original roguelite. Choose **World 2 · Campaign preview
 
 ## Campaign preview
 
-Start with the Ash Sword at Pilgrim’s Rest on the Crownspan. Use WASD to move, aim with the mouse and hold left click to cleave enemies in front of you. Press R to whirl and hit enemies around you. Release to stop. Each weapon recharges independently. Use R, right click, Q and E for spells, Space to dash, I for the Warpack and Esc to pause. Press F near a brazier to rest and set your checkpoint. Press F at chests and choose one of three rewards by clicking or pressing 1–3. Leaving a chest unopened keeps the offers.
+Start empty-handed in the Old Armoury. Walk up to the chest and press F to put the Ash Sword in your Stash. Press I and drag it into the Cube or click Move to Cube. Close the inventory and press F at the north door to reach Pilgrim’s Rest on the Crownspan. Use WASD to move, aim with the mouse and hold left click to cleave enemies in front of you. Press R to whirl and hit enemies around you. Release to stop. Each weapon recharges independently. Use R, right click, Q and E for spells, Space to dash, I for the Cube and Esc to pause. Press F near a brazier to rest and set your checkpoint. After the armoury, press F at chests and choose one of three rewards by clicking or pressing 1–3. Leaving a chest unopened keeps the offers.
 
 Walk right along the bridge to the Crown Gate. The crystal below Chain Tower leads down to the Lake of Bells. The lower paths you can see from the bridge use the same floor layout as the playable shore. At the lake, follow either bank to the abbey. Return via the lift until you have unbarred the abbey stairs from the east bank of the Ashen Crossing.
 

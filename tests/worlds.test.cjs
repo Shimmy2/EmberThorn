@@ -32,7 +32,7 @@ function boot(search, storage = new Map()) {
     vm.runInContext(read(file),ctx,{filename:file});
   }
   vm.runInContext('ART["p-soul"] = ART.bars = ART["p-arrow"] = ART["p-frost"] = {ox:.5,oy:.5,s:1}', ctx);
-  const api=vm.runInContext('({world,World,CampaignWorld,UI,Save,Meta,Pack,makeItem,Crossing,Highroad,Shore,Passages,Caches,Watches,CampaignWeapons,MAP_W,Sound})',ctx);
+  const api=vm.runInContext('({world,World,CampaignWorld,UI,Save,Meta,Pack,makeItem,Armory,Crossing,Highroad,Shore,Passages,Caches,Watches,CampaignWeapons,MAP_W,Sound})',ctx);
   const {world:w,UI}=api;
   function drawable() {
     const obj = new Proxy({}, {get:(target,key)=>target[key] ?? (()=>obj)});
@@ -43,6 +43,15 @@ function boot(search, storage = new Map()) {
   UI.toast=UI.banner=api.Sound.play=api.Sound.start=()=>{};
   UI.ready();
   return {...api,storage,emit:(type,event)=>listeners[type].forEach(fn=>fn(event)),find:s=>document.querySelector(s)};
+}
+
+function startBridge(w,find,pack){
+  find('#play').onclick();
+  Object.assign(w.p,w.area.chest);
+  w.updatePrompt(true);
+  assert.ok(pack.send(pack.find('sword'),'war'));
+  Object.assign(w.p,w.area.exit);
+  w.updatePrompt(true);
 }
 
 test('default World 1 still generates doors, saves, restores and advances to a boss',()=>{
@@ -72,7 +81,7 @@ test('World 2 supports a long route, a one-way unlock, a cache and a checkpoint 
   const {world:w,CampaignWorld,Pack,UI,Save,Crossing,MAP_W,find}=boot('?world=2',storage);
   assert.equal(w.constructor,CampaignWorld);
   assert.equal(find('#together').hidden,true);
-  find('#play').onclick();
+  startBridge(w,find,Pack);
   assert.equal(UI.mode,'play');
   w.run.checkpoint=0; w.respawn();
   const route=()=>w.flow[20*MAP_W+18];
@@ -155,7 +164,7 @@ test('campaign title preview and restarts cannot overwrite either saved game by 
 
 test('campaign hold fires ready weapons independently, release recharges, R casts',()=>{
   const {world:w,Pack,makeItem,emit,find}=boot('?world=2');
-  find('#play').onclick();
+  startBridge(w,find,Pack);
   Pack.add(makeItem('orb'));
   w.cur=[w.p.x+1,w.p.y];
   w.ents=[];
@@ -207,7 +216,7 @@ test('World 1 keeps proximity autofire and left-click spell',()=>{
 
 test('campaign death resets a sealed arena and patrols, kills never roll loot',()=>{
   const {world:w,find,Crossing,Pack}=boot('?world=2');
-  find('#play').onclick();
+  startBridge(w,find,Pack);
   w.run.checkpoint=0; w.respawn();
   w.drop=()=>assert.fail('kill generated a drop');
   for (const e of [...w.ents]) { e.champ=true; w.kill(e); }
@@ -238,8 +247,8 @@ test('campaign death resets a sealed arena and patrols, kills never roll loot',(
 });
 
 test('all outdoor encounters, passages and randomized caches are reachable',()=>{
-  const {world:w,Highroad,Shore,Passages,Watches,Caches,MAP_W,find}=boot('?world=2');
-  find('#play').onclick();
+  const {world:w,Pack,Highroad,Shore,Passages,Watches,Caches,MAP_W,find}=boot('?world=2');
+  startBridge(w,find,Pack);
   assert.equal(w.area,Highroad);
   assert.equal(Caches.length,15);
   for(const area of [Highroad,Shore]){
@@ -259,7 +268,7 @@ test('all outdoor encounters, passages and randomized caches are reachable',()=>
 
 test('one choice persists, leaving a chest does not reroll, travel preserves kills until rest',()=>{
   const {world:w,find,UI,Save,Pack,Passages,Highroad,Shore,Crossing}=boot('?world=2');
-  find('#play').onclick();
+  startBridge(w,find,Pack);
   function use({x,y}){Object.assign(w.p,{x,y}); w.updatePrompt(true);}
   const c=Highroad.chests[0];
   const options=w.run.rewards[c.id].join();
@@ -301,8 +310,8 @@ test('one choice persists, leaving a chest does not reroll, travel preserves kil
 });
 
 test('campaign patrols hit harder and move slower without shortening attack tells or stacking on rest',()=>{
-  const {world:w,World,find}=boot('?world=2');
-  find('#play').onclick();
+  const {world:w,Pack,World,find}=boot('?world=2');
+  startBridge(w,find,Pack);
   const base=World.prototype.mob.call(w,'skel',5,48);
   for(let i=0;i<2;i++){
     const enemy=w.ents.find(e=>e.k==='skel' && e.patrol);
@@ -322,8 +331,8 @@ test('campaign patrols hit harder and move slower without shortening attack tell
 });
 
 test('campaign sight reaches eight tiles and covers bow range when attacking',()=>{
-  const {world:w,find}=boot('?world=2');
-  find('#play').onclick();
+  const {world:w,Pack,find}=boot('?world=2');
+  startBridge(w,find,Pack);
   const imp=w.ents[0]; // 8.49 tiles down the bridge
   w.think(imp,.01);
   assert.equal(imp.awake,false);
@@ -345,8 +354,8 @@ test('campaign sight reaches eight tiles and covers bow range when attacking',()
 });
 
 test('bridge fights engage in groups of three, five and a golem with staggered archers',()=>{
-  const {world:w,find}=boot('?world=2');
-  find('#play').onclick();
+  const {world:w,Pack,find}=boot('?world=2');
+  startBridge(w,find,Pack);
   const group=i=>w.ents.filter(e=>e.group===i);
   const awake=()=>w.ents.filter(e=>e.awake).length;
   const scan=()=>w.ents.forEach(e=>w.think(e,.01));
@@ -379,7 +388,7 @@ test('bridge fights engage in groups of three, five and a golem with staggered a
 
 test('campaign moves at 60% speed and offers six weapons while preserving legacy gear',()=>{
   const {world:w,find,CampaignWeapons,Caches,Pack,makeItem,Save}=boot('?world=2');
-  find('#play').onclick();
+  startBridge(w,find,Pack);
   assert.deepEqual([...CampaignWeapons].sort(),['bow','orb','shield','sword','tome','wand']);
   assert.ok(Caches.filter(c=>c.pool.includes('tome')).every(c=>c.boss));
   const baseline=boot('').world;
@@ -399,9 +408,9 @@ test('campaign moves at 60% speed and offers six weapons while preserving legacy
   assert.ok(Pack.find('axe'));
 });
 
-test('fresh campaign starts with a ready Ash Sword that cleaves toward the mouse',()=>{
+test('equipped Ash Sword that cleaves toward the mouse',()=>{
   const {world:w,find,Pack}=boot('?world=2');
-  find('#play').onclick();
+  startBridge(w,find,Pack);
   assert.equal(Pack.items.length,1);
   assert.equal(Pack.slots.main.k,'sword');
   const front=w.mob('skel',w.p.x+1.4,w.p.y);
@@ -416,7 +425,7 @@ test('fresh campaign starts with a ready Ash Sword that cleaves toward the mouse
 
 test('campaign sword gains reach and damage while World 1 keeps original stats',()=>{
   const {world:w,find,Pack}=boot('?world=2');
-  find('#play').onclick();
+  startBridge(w,find,Pack);
   const blade=Pack.slots.main;
   assert.equal(Pack.dmg(blade),24);
   assert.equal(Pack.spec(blade).range,2.5);
@@ -435,4 +444,34 @@ test('campaign sword gains reach and damage while World 1 keeps original stats',
   assert.equal(rogue.Pack.spec(sword).range,2);
   sword.evo=true;
   assert.equal(rogue.Pack.spec(sword).range,2.4);
+});
+
+test('armoury requires manual equipment and persists pickup and passage separately',()=>{
+  const {world:w,find,Pack,Save,Armory,Highroad,MAP_W}=boot('?world=2');
+  find('#play').onclick();
+  const use=point=>{Object.assign(w.p,point);w.updatePrompt(true);};
+  assert.equal(w.area,Armory);
+  assert.equal(Pack.items.length,0);
+  assert.equal(w.ents.length,0);
+  for(const p of [Armory.chest,Armory.exit])assert.ok(w.flow[Math.floor(p.y)*MAP_W+Math.floor(p.x)]>0);
+  use(Armory.exit);
+  assert.equal(w.area,Armory);
+  use(Armory.chest);
+  assert.ok(Save.load());
+  assert.equal(w.starter,null);
+  assert.equal(Pack.slots.main,null);
+  use(Armory.chest);
+  assert.equal(Pack.items.length,1);
+  use(Armory.exit);
+  assert.equal(w.area,Armory);
+  const sword=Pack.find('sword','stash');
+  assert.ok(Pack.move(sword,1,1,'war'));
+  assert.ok(Pack.send(sword,'stash'));
+  use(Armory.exit);
+  assert.equal(w.area,Armory);
+  assert.ok(Pack.send(sword,'war'));
+  use(Armory.exit);
+  assert.ok(Save.load());
+  assert.equal(w.area,Highroad);
+  assert.equal(Pack.slots.main.k,'sword');
 });

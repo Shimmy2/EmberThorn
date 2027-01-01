@@ -20,7 +20,7 @@ class CampaignWorld extends World {
 
   initialState() {
     return { floor: 0, depth: 0, seed: 20270101, coop: false, hp: 0, time: 0,
-      kills: 0, embers: 0, checkpoint: 2, stairs:false, opened:[], shortcut: false, treasure: false, west: false, east: false,
+      kills: 0, embers: 0, checkpoint: Watches.findIndex(s=>s.area===Armory), stairs:false, opened:[], shortcut: false, treasure: false, west: false, east: false,
       rewards: Object.fromEntries(Caches.map(c => {
         const pool=[...c.pool], choices=[];
         while(choices.length<3) choices.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
@@ -31,9 +31,6 @@ class CampaignWorld extends World {
   newRun() {
     this.run = this.initialState();
     Pack.reset();
-    const sword = makeItem('sword');
-    sword.auto = 0;
-    Pack.add(sword);
     this.respawn();
   }
 
@@ -52,7 +49,12 @@ class CampaignWorld extends World {
     this.castQ = null;
     this.mouse.l = false;
     if(rest) this.p = { hp: this.maxHp, mana: PLAYER.mana };
-    this.mountRoom(r=>this.area===Crossing ? {...buildCrossing(r),start:at} : openMap(this.area,at));
+    this.mountRoom(r=>{
+      if(this.area===Armory) return buildArmory(at);
+      if(this.area===Crossing) return {...buildCrossing(r),start:at};
+      return openMap(this.area,at);
+    });
+    this.starter=this.area===Armory && !Pack.find('sword') ? this.marker('chest',Armory.chest) : null;
     this.area.pockets.forEach((group,index)=>{
       let archers=0;
       group.forEach(([k,x,y],i)=>{
@@ -190,6 +192,7 @@ class CampaignWorld extends World {
   updatePrompt(use = false) {
     const p = this.p, r = this.run;
     const near = at => hyp(at.x-p.x,at.y-p.y) < 1.65;
+    if(this.area===Armory) return this.armoryPrompt(use,near);
     const shrine = Watches.findIndex(s=>s.area===this.area && near(s));
     const link=this.links.find(near);
     const chest = [...this.caches.keys()].find(near);
@@ -247,6 +250,45 @@ class CampaignWorld extends World {
     }
   }
 
+  armoryPrompt(use,near) {
+    const door=this.map.doors[0];
+    const equipped=!!Pack.find('sword','war');
+    let hint;
+    if(this.starter){
+      hint=near(Armory.chest) ? 'F · Take the Ash Sword' :
+        near(Armory.exit) ? 'Locked · Find the chest below' : 'Follow the candles ↑ to the weapon chest';
+      if(use && near(Armory.chest)){
+        const sword=makeItem('sword');
+        sword.auto=0;
+        Pack.add(sword,['stash']);
+        this.starter.destroy();
+        this.starter=null;
+        UI.sel=sword;
+        Sound.play('chest');
+        UI.toast('Ash Sword in Stash · Press I to equip it');
+        this.persist();
+        return this.updatePrompt();
+      }
+    } else if(!equipped){
+      hint='I · Move the Ash Sword from Stash to Cube';
+    } else {
+      hint=near(Armory.exit) ? 'F · Open the door to the Crownspan' : 'Sword equipped · Follow the candles ↑ to the door';
+      if(use && near(Armory.exit)){
+        this.run.checkpoint=Watches.findIndex(s=>s.area===Highroad);
+        this.respawn();
+        this.persist();
+        UI.banner(this.area.name);
+        return;
+      }
+    }
+    if(this.prompt!==hint){
+      this.prompt=hint;
+      $('#goal').textContent=hint;
+      door.s.setVisible(equipped);
+      door.b.setVisible(!equipped);
+    }
+  }
+
   claim(o) {
     const chest=this.pending;
     if(!chest || !this.opts.includes(o) || !this.take({it:makeItem(o.k)})) return false;
@@ -266,9 +308,12 @@ class CampaignWorld extends World {
 
   configureMenu() {
     $('#switch-world').textContent = 'World 1 · Roguelite';
-    $('#mode-description').textContent = 'World 2 · Start with the Ash Sword. Hold left click to cleave and press R to whirl. Press F at crystals, braziers and chests.';
+    $('#mode-description').textContent = 'World 2 · Find your first weapon in the Old Armoury. Press F to interact and I to open the Cube.';
     $('#aim-help').textContent = 'Aim and hold left click to fire your Warpack';
     $('#spell-keys').textContent = 'R, right click, Q, E';
+    $('#openpack').innerHTML='Cube <kbd>I</kbd>';
+    $('#cube-title').textContent='Cube';
+    $('#inventory-help').textContent='Open your Cube and Stash';
     $('#together').hidden = true;
     $('#hearthB').hidden = true;
     $('#restart').textContent = 'Return to checkpoint';
@@ -297,6 +342,22 @@ class CampaignWorld extends World {
 }
 
 const CampaignUI = {
+  refresh(){
+    BaseUI.refresh.call(this);
+    if(this.mode==='pack'){
+      const training=this.w.area===Armory && Pack.find('sword');
+      $('#cube-title').textContent=training && !Pack.find('sword','war') ? 'Cube · Drag sword here' :
+        training ? 'Cube · Equipped' : 'Cube';
+    }
+  },
+  pack(open){
+    $('#toasts').hidden=open;
+    BaseUI.pack.call(this,open);
+    if(!open && this.w.area===Armory){
+      this.w.persist();
+      this.w.updatePrompt();
+    }
+  },
   draft() {
     const w=this.w;
     $('#banner').classList.remove('on');

@@ -80,7 +80,7 @@ const BONDS = [
   ['Silent Harvest', 'scythe', 'haste', 'dagger', 'crit'], ['Last Rites', 'lantern', 'might', 'mace', 'might'], ['Ember and Thorn', 'sword', 'crit', 'briar', 'burn'], ['Overgrown', 'horn', 'poison', 'flask', 'reach'], ['Wild Hunt', 'horn', 'haste', 'bow', 'crit'], ['Rose Window', 'wheel', 'might', 'scythe', 'reach'], ['Live Wire', 'whip', 'crit', 'flask', 'haste'],
 ];
 const MAX_LV = 5, LV_XP = [0, 16, 48, 100, 170]; // kills a weapon needs for levels 1 to 5
-const BAGS = { war: { n: 'Warpack', w: 6, h: 5 }, stash: { n: 'Stash', w: 6, h: 3 } }; // only the Warpack fights
+const BAGS = { war: { n: campaignMode ? 'Cube' : 'Warpack', w: 6, h: 5 }, stash: { n: 'Stash', w: 6, h: 3 } }; // only the Warpack fights
 const SLOTS = [['main', campaignMode ? 'R' : 'LMB'], ['rmb', 'RMB'], ['q', 'Q'], ['e', 'E']];
 
 const Pack = {
@@ -95,7 +95,7 @@ const Pack = {
   // items that overlap the cells it would take; null when it does not fit inside the bag
   hits(it, gx, gy, bag = it.bag) { const { w, h } = this.size(it), B = BAGS[bag]; if (gx < 0 || gy < 0 || gx + w > B.w || gy + h > B.h) return null; return this.items.filter(o => o !== it && o.bag === bag && gx < o.gx + this.size(o).w && gx + w > o.gx && gy < o.gy + this.size(o).h && gy + h > o.gy); },
   free(it, bag) { const B = BAGS[bag]; for (let x = 0; x < B.w; x++) for (let y = 0; y < B.h; y++) { const h = this.hits(it, x, y, bag); if (h && !h.length) return [x, y]; } return null; },
-  add(it) { for (const bag of ['war', 'stash']) { const p = this.free(it, bag); if (p) { [it.gx, it.gy] = p; it.bag = bag; this.items.push(it); this.settle(); return bag; } } return null; },
+  add(it, bags = ['war', 'stash']) { for (const bag of bags) { const p = this.free(it, bag); if (p) { [it.gx, it.gy] = p; it.bag = bag; this.items.push(it); this.settle(); return bag; } } return null; },
   remove(it) { this.items = this.items.filter(o => o !== it); this.settle(); },
   // moves to a cell. Whatever lies there makes room: it goes where the item came from, else elsewhere in its bag, else to the other bag.
   // With test set, nothing moves and the answer only says whether it would work.
