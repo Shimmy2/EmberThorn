@@ -319,3 +319,26 @@ test('campaign patrols hit harder and move faster without shortening attack tell
   assert.equal(w.boss.max,715);
   assert.equal(w.boss.dmg,20);
 });
+
+test('campaign sight reaches eight tiles and covers bow range when attacking',()=>{
+  const {world:w,find}=boot('?world=2');
+  find('#play').onclick();
+  const imp=w.ents[0]; // 8.49 tiles down the bridge
+  w.think(imp,.01);
+  assert.equal(imp.awake,false);
+  w.mouse.l=true;
+  w.think(imp,.01);
+  assert.equal(imp.awake,true);
+  w.mouse.l=false;
+  w.think(imp,.01);
+  assert.equal(imp.awake,true);
+  w.respawn();
+  const patrol=w.ents[0];
+  Object.assign(w.p,{x:6.5,y:47.5});
+  w.g[45][9]=1;
+  w.think(patrol,.01);
+  assert.equal(patrol.awake,false);
+  w.g[45][9]=0;
+  w.think(patrol,.01);
+  assert.equal(patrol.awake,true);
+});

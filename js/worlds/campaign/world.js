@@ -146,8 +146,12 @@ class CampaignWorld extends World {
   }
 
   think(e, dt) {
-    if (!e.awake && !e.d.urn && !e.flash &&
-        (hyp(e.x-this.p.x,e.y-this.p.y) > 5 || !this.sees(e,this.p))) return;
+    if (!e.awake && !e.d.urn) {
+      // Attacking gives away your position just beyond the starting bow's range.
+      const sight = this.mouse.l ? 10 : 8;
+      if (hyp(e.x-this.p.x,e.y-this.p.y) > sight || !this.sees(e,this.p)) return;
+      e.awake = true;
+    }
     super.think(e,dt);
   }
 
