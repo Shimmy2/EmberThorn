@@ -1,6 +1,6 @@
 // The saved run. It lives in this browser, and holds the room as it was: you, your items, the enemies and the chest.
 // The game saves by itself in every room and when you leave. Death ends the run, so it also removes the save.
-const Save = {
+const Save = campaignMode ? CampaignSave : {
   KEY: 'emberthorn-run',
   read() { try { const d = JSON.parse(localStorage.getItem(this.KEY)); return d && d.v === 1 && FLOORS[d.run.floor] && d.pack.some(i => WEAPONS[i.k]) ? d : null; } catch { return null; } },
   clear() { try { localStorage.removeItem(this.KEY); } catch {} },

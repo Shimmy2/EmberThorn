@@ -5,7 +5,7 @@ const heartSVG = '<svg aria-hidden="true" viewBox="-20 -20 40 40"><path d="M0 15
 const iconOf = k => k === 'heart' ? heartSVG : iconSVG(k);
 const setDot = s => `<i class="dot" style="background:${GLOW[s]}"></i>`;
 const rangeText = s => s.range < 2.6 ? 'Close' : s.range < 5.5 ? 'Medium' : 'Far';
-const UI = {
+const BaseUI = {
   sel: null, mode: 'title', w: null, tab: 'sets', told: new WeakSet(),
   init(world) {
     this.w = world; this.H = { hp: $('#hp i'), hpt: $('#hp b'), mn: $('#mana i'), mnt: $('#mana b'), dash: $('#dash i'), boss: $('#boss i'), slots: [] };
@@ -101,6 +101,15 @@ const UI = {
     for (const s of H.slots) { const it = Pack.slots[s.k], d = it && WEAPONS[it.k], k = it ? it.cd / d.cd : 0; S('c' + s.k, Math.round(clamp(k, 0, 1) * 30) / 30, v => s.cd.style.transform = `scaleY(${v})`); S('l' + s.k, k > 0 ? Math.ceil(it.cd) : '', v => s.left.textContent = v); S('d' + s.k, !!it && p.mana < d.mana, v => s.b.classList.toggle('dry', v)); }
   },
 };
-const world = new World(); UI.init(world);
+const UI = campaignMode ? Object.assign(Object.create(BaseUI), CampaignUI) : BaseUI;
+const world = campaignMode ? new CampaignWorld() : new World();
+UI.init(world);
+if (campaignMode) world.configureMenu();
+document.getElementById('switch-world').onclick = () => {
+  const url = new URL(location.href);
+  if (campaignMode) url.searchParams.delete('world');
+  else url.searchParams.set('world', '2');
+  location.assign(url.href);
+};
 document.fonts.load('20px Metamorphous').catch(() => {}).finally(() => { window.game = new Phaser.Game({ type: Phaser.AUTO, parent: 'game', backgroundColor: '#06070b', width: innerWidth, height: innerHeight, scale: { mode: Phaser.Scale.NONE }, render: { antialias: true, powerPreference: 'high-performance' }, audio: { noAudio: true }, input: { mouse: false, touch: false, keyboard: false }, banner: false, scene: world }); });
 world.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;

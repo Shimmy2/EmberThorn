@@ -43,9 +43,18 @@ class World extends Phaser.Scene {
   enter(type, told) { // told: the host has already decided everything about this room
     const r = this.run; r.final = type === 'boss' && r.floor === FLOORS.length - 1;
     if (!told) { if (r.type === 'boss') { r.floor++; r.room = 0; } r.type = type; r.room++; r.depth++; r.final = type === 'boss' && r.floor === FLOORS.length - 1; r.next = r.final ? ['none'] : rollDoors(type === 'boss' ? { ...r, room: 0 } : r); r.rn++; r.seed = 1 + Math.floor(Math.random() * 2e9); const was = r.li; do r.li = Math.random() * LAYOUTS.length | 0; while (r.li === was); }
+    const m = this.mountRoom(buildRoom), F = m.F;
+    if (Net.guest) { if (type === 'boss') this.later(.4, () => Sound.play('roar')); }
+    else if (type === 'boss') { this.boss = this.mob(F.boss, m.ox + 7.5, m.oy + 6); this.boss.state = 'rest'; this.boss.t = 1.8; this.boss.awake = true; this.later(.4, () => Sound.play('roar')); }
+    else { const all = rollMobs(r), part = Math.ceil(all.length / (all.length > 11 ? 3 : 2)); this.spawn(all.slice(0, part), false); for (let i = part; i < all.length; i += part) this.waves.push(all.slice(i, i + part)); const lead = e => this.champion(e); if (type === 'elite') lead(this.spawn(['brute'], false)[0] || this.ents.find(o => !o.d.urn)); for (let i = 0; i < LATE.champions[r.floor]; i++) lead(this.ents.find(o => !o.d.urn && !o.champ)); }
+    UI.room(r, m); Save.write();
+  }
+  // Shared scene setup. Each mode owns its map builder and encounter lifecycle.
+  mountRoom(build) {
+    const r = this.run;
     this.children.removeAll(true); this.tweens.killAll(); if (this.textures.exists('bake')) this.textures.remove('bake');
     Object.assign(this, { t: 0, ents: [], allies: [], shots: [], lobs: [], items: [], fx: [], glows: [], clouds: [], late: [], walls: [], flowT: 0, sparkT: 2, frostT: 7, shakeT: 0, boss: null, cleared: false, opts: null, chest: null, doorsOpen: false, waves: [], ghost: false });
-    RND = rng(r.seed); const m = this.map = buildRoom(r), F = m.F; this.g = m.g; if (r.final) m.doors = []; this.bake(m); RND = Math.random; this.mid = 0;
+    RND = rng(r.seed); const m = this.map = build(r), F = m.F; this.g = m.g; if (r.final) m.doors = []; this.bake(m); RND = Math.random; this.mid = 0;
     for (const p of m.props) { const [px, py] = iso(p.x, p.y), s = this.spr(p.k, px, py, ['brazier', 'thorns', 'crystals'].includes(p.k) ? .8 : 1).setDepth(py); if (p.k === 'pillar' || p.k === 'tomb') s.setTint(F.tint); else if (p.k === 'brazier') this.glow(p.x, p.y, 250, null, px, py); if (p.k === 'pillar') this.walls.push({ s, px, py }); }
     for (const d of m.decor) if (d.k === 'candle') { const [px, py] = iso(d.x, d.y); this.spr('candle', px, py, .6).setDepth(py); this.glow(d.x, d.y, 110); }
     for (const d of m.doors) { const [px, py] = iso(d.x + .5, d.y + .5), I = doorInfo(d.type); d.s = this.spr('port' + d.side, px, py).setDepth(py + 1).setTint(hex(I.c)).setVisible(false); d.b = this.spr('bars', px, py).setDepth(py + 2); if (d.side === 'L') d.b.setFlipX(true).setOrigin(1 - ART.bars.ox, ART.bars.oy); d.px = px; d.py = py; d.I = I; }
@@ -55,10 +64,7 @@ class World extends Phaser.Scene {
     this.pool = Array.from({ length: 150 }, () => ({ t: 0, s: this.add.image(0, 0, 'shard').setVisible(false).setDepth(8e5) })); this.pool.i = 0; this.shotPool = [];
     this.makeHero(this.p, m.start); if (Net.on) { const q = Net.mate; q.here = false; q.war.forEach(i => i.auto = .5); this.makeHero(q, { x: m.start.x - .6, y: m.start.y }); q.tx = q.x; q.ty = q.y; q.s.setVisible(false); } this.flow = new Int16Array(MAP_W * MAP_H).fill(-1); this.findPaths(); [this.cam.x, this.cam.y] = iso(m.start.x, m.start.y);
     m.urns.forEach(u => this.mob('urn', u.x, u.y));
-    if (Net.guest) { if (type === 'boss') this.later(.4, () => Sound.play('roar')); }
-    else if (type === 'boss') { this.boss = this.mob(F.boss, m.ox + 7.5, m.oy + 6); this.boss.state = 'rest'; this.boss.t = 1.8; this.boss.awake = true; this.later(.4, () => Sound.play('roar')); }
-    else { const all = rollMobs(r), part = Math.ceil(all.length / (all.length > 11 ? 3 : 2)); this.spawn(all.slice(0, part), false); for (let i = part; i < all.length; i += part) this.waves.push(all.slice(i, i + part)); const lead = e => this.champion(e); if (type === 'elite') lead(this.spawn(['brute'], false)[0] || this.ents.find(o => !o.d.urn)); for (let i = 0; i < LATE.champions[r.floor]; i++) lead(this.ents.find(o => !o.d.urn && !o.champ)); }
-    UI.room(r, m); Save.write();
+    return m;
   }
   champion(e) { if (!e) return; e.hp = e.max = e.max * 1.5; e.champ = true; e.in.setScale(e.sc *= 1.18); }
   bake(m) { // the whole floor becomes one picture, so a big room costs the same as a single sprite

@@ -1,0 +1,22 @@
+# Emberthorn worlds
+
+Open index.html for the original roguelite. Choose **World 2 · Campaign preview** on the title screen, or open index.html?world=2. The selector reloads the document so no live Phaser scene, input state or Warpack carries over.
+
+## Campaign preview
+
+Start with a bow at West Watch. Use WASD to move, aim with the mouse, Space to dash, I for the Warpack and Esc to pause. Press F near a brazier to rest and set your checkpoint. Follow the candles up the west path and around the gallery. Look for a chest in the north alcove and reach the bridge gate from the east.
+
+Resting, dying and continuing a save restore full health at your checkpoint and repopulate the area. Your pack, spell assignments, opened gate and claimed gallery chest persist. Loose items and enemy health reset. This is a solo test area, with no campaign ending yet.
+
+## Working in parallel
+
+- World 1 owns js/map.js, the original run progression in World.enter, reward drafts and co-op. The default URL keeps the original emberthorn-run and emberthorn-1 storage keys.
+- World 2 owns js/worlds/campaign/map.js (fixed layout), world.js (CampaignWorld and campaign UI behavior) and save.js (checkpoint snapshots). Campaign progress uses emberthorn-campaign-1 and emberthorn-campaign-meta-1.
+- World.mountRoom(build) handles shared scene setup. Map builders return the collision grid, bounds, theme, spawn, props, decor, doors and urns. The mode populates encounters after mounting. Both modes use the existing combat, art, inventory and pathfinding.
+- Coordinate shared changes to js/game.js, js/items.js, js/ui.js, js/save.js and index.html via pull requests. Avoid editing campaign files for roguelite changes. No build step or runtime dependencies were added.
+
+## Regression checks
+
+Run **node --test tests/worlds.test.cjs** from this repository. Tests use the page script order and stub drawing, sound and the DOM. They do not test Phaser rendering or live multiplayer.
+
+In a browser, save a World 1 run, reload, switch to World 2 and rest at East Watch. Open the shortcut, reload and continue. Check the gate stays open, then use Esc to save and return to the title. Switch back to World 1 and verify Continue restores the original room. Test co-op separately on its supported host before merging.

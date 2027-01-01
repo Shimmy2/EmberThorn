@@ -131,7 +131,7 @@ function makeItem(k, lv = 1) { lv = Math.min(MAX_LV, lv); return { k, lv, xp: LV
 // What stays with you between runs
 const UPGRADES = { vigor: ['Vigor', '15 more maximum health', 5, 20], might: ['Might', '6% more damage', 5, 25], swift: ['Swiftness', '4% more speed', 3, 25], mend: ['Mending', 'Heal 6 more after each room', 4, 20], fate: ['Fate', 'One more reroll in each run', 3, 30], forge: ['Old Steel', 'Weapons you find are one level higher', 2, 60] };
 const Meta = {
-  d: { embers: 0, ranks: {}, runs: 0, wins: 0, best: 0 }, KEY: 'emberthorn-1',
+  d: { embers: 0, ranks: {}, runs: 0, wins: 0, best: 0 }, KEY: campaignMode ? 'emberthorn-campaign-meta-1' : 'emberthorn-1',
   load() { try { Object.assign(this.d, JSON.parse(localStorage.getItem(this.KEY) || '{}')); } catch {} }, save() { try { localStorage.setItem(this.KEY, JSON.stringify(this.d)); } catch {} },
   rank(k) { return this.d.ranks[k] || 0; }, cost(k) { return UPGRADES[k][3] * (this.rank(k) + 1); },
   earn(n) { this.d.embers += n; this.save(); },
