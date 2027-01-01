@@ -1,9 +1,29 @@
 // Campaign-specific rules. World 1 still instantiates World directly.
 class CampaignWorld extends World {
+  bake(m) {
+    this.below=this.water=null;
+    for(const key of ['water','quays','span']) if(this.textures.exists(key))this.textures.remove(key);
+    if(!m.area) return super.bake(m);
+    paintVista(this,m);
+  }
+
+  drawDark(t,dt,x,y,z) {
+    super.drawDark(t,dt,x,y,z);
+    if(this.water) {
+      this.dark.style.opacity=this.below ? '.28' : '.46';
+      this.water.x=-3300+this.cam.x*.55+(this.calm?0:Math.sin(t*.6)*5);
+      if(this.below) this.below.x=-2040*.59+this.cam.x*.47;
+    } else this.dark.style.opacity='';
+  }
+
   initialState() {
     return { floor: 0, depth: 0, seed: 20270101, coop: false, hp: 0, time: 0,
-      kills: 0, embers: 0, checkpoint: 0, shortcut: false, treasure: false, west: false, east: false,
-      rewards: Object.fromEntries(Crossing.chests.map(c => [c.id, pickFrom(c.pool)])) };
+      kills: 0, embers: 0, checkpoint: 2, stairs:false, opened:[], shortcut: false, treasure: false, west: false, east: false,
+      rewards: Object.fromEntries(Caches.map(c => {
+        const pool=[...c.pool], choices=[];
+        while(choices.length<3) choices.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+        return [c.id,choices];
+      })) };
   }
 
   newRun() {
@@ -15,23 +35,36 @@ class CampaignWorld extends World {
   }
 
   respawn() {
+    this.defeated = new Set();
+    this.arenaCleared = false;
+    this.travel(Watches[this.run.checkpoint],true);
+  }
+
+  travel(at,rest=false) {
+    this.area=at.area;
+    this.pending=null;
+    this.run.depth=this.area===Shore ? 2 : this.area===Crossing ? 1 : 0;
     this.won = false;
     this.keys = {};
     this.castQ = null;
     this.mouse.l = false;
-    this.p = { hp: this.maxHp, mana: PLAYER.mana };
-    this.mountRoom(buildCrossing);
-    for (const [k,x,y] of Crossing.enemies) this.mob(k,x,y);
-    this.gate = this.run.shortcut ? null : this.marker('bars', Crossing.gate);
-    this.arenaCleared = false;
+    if(rest) this.p = { hp: this.maxHp, mana: PLAYER.mana };
+    this.mountRoom(r=>this.area===Crossing ? {...buildCrossing(r),start:at} : openMap(this.area,at));
+    this.area.enemies.forEach(([k,x,y],i)=>{
+      const key=this.area.name+i;
+      if(!this.defeated.has(key)) this.mob(k,Math.floor(x)+.5,Math.floor(y)+.5).patrol=key;
+    });
+    this.links=Passages.filter(l=>l.area===this.area);
+    for(const l of this.links) this.marker('crystals',l);
+    this.gate = this.area!==Crossing || this.run.shortcut ? null : this.marker('bars', Crossing.gate);
     this.bars = [];
     this.caches = new Map();
-    for (const c of Crossing.chests) {
-      if (!c.boss && !this.run[c.id]) this.caches.set(c, this.marker('chest', c));
+    for (const c of this.area.chests) {
+      if ((!c.boss || this.arenaCleared) && !this.run.opened.includes(c.id)) this.caches.set(c, this.marker('chest', c));
     }
     this.prompt = '';
     $('#died').hidden = true;
-    $('#place').textContent = Crossing.name;
+    $('#place').textContent = this.area.name;
     UI.boss(null);
     UI.refresh();
     this.updatePrompt();
@@ -43,7 +76,7 @@ class CampaignWorld extends World {
     return this.spr(key,x,y,.8).setDepth(y);
   }
 
-  // Exploration never needs a wave clear, reward draft or last-enemy arrow.
+  // Exploration never needs a wave clear or last-enemy arrow.
   clearRoom() {}
   pointer() {}
 
@@ -76,6 +109,7 @@ class CampaignWorld extends World {
   }
 
   campaignKill(e) {
+    if(e.patrol) this.defeated.add(e.patrol);
     if (e !== this.boss) return;
     this.boss = null;
     for (const shot of this.shots) if (shot.foe === e) {
@@ -88,14 +122,14 @@ class CampaignWorld extends World {
     UI.boss(null);
     UI.banner('Gallery unsealed');
     for (const c of Crossing.chests) {
-      if (c.boss && !this.run[c.id]) this.caches.set(c, this.marker('chest', c));
+      if (c.boss && !this.run.opened.includes(c.id)) this.caches.set(c, this.marker('chest', c));
     }
   }
 
   // Keep patrols out of the doorway even when chasing the player.
   walk(e, dx, dy) {
     const a = Crossing.arena;
-    if (e.d && !e.d.boss && Math.abs(e.y - a.doors[0].y) < 1 &&
+    if (this.area===Crossing && e.d && !e.d.boss && Math.abs(e.y - a.doors[0].y) < 1 &&
         e.x+dx > a.left-1-e.d.r && e.x+dx < a.right+1+e.d.r) dx = 0;
     super.walk(e, dx, dy);
   }
@@ -109,7 +143,7 @@ class CampaignWorld extends World {
   step(dt) {
     super.step(dt);
     if (this.p.dead > 0) return;
-    this.enterArena();
+    if(this.area===Crossing) this.enterArena();
     const use = this.keys.KeyF;
     this.keys.KeyF = false;
     this.updatePrompt(use);
@@ -118,20 +152,33 @@ class CampaignWorld extends World {
   updatePrompt(use = false) {
     const p = this.p, r = this.run;
     const near = at => hyp(at.x-p.x,at.y-p.y) < 1.65;
-    const shrine = Crossing.shrines.findIndex(near);
+    const shrine = Watches.findIndex(s=>s.area===this.area && near(s));
+    const link=this.links.find(near);
     const chest = [...this.caches.keys()].find(near);
     let hint = r.shortcut ? 'Bridge open · Return to West Watch' :
       'Follow the candles north to the gallery';
-    if (this.boss) hint = 'Doors sealed · Defeat the Bone Bishop';
+    if(this.area===Highroad) hint=p.x<24 ? 'East to the Crown Gate · Lift at Chain Tower' : 'Crown Gate →   ·   Lake lift below Chain Tower';
+    else if(this.area===Shore) hint='Explore the drowned abbey · Return by the quay lift';
+    else if (this.boss) hint = 'Doors sealed · Defeat the Bone Bishop';
     else if (!this.arenaCleared && Crossing.arena.doors.some(near)) hint = 'Boss arena · Entering seals both doors';
-    else if (this.arenaCleared && !r.treasure) hint = 'Claim the chest at the north end of the gallery';
+    else if (this.arenaCleared && !r.opened.includes('treasure')) hint = 'Claim the chest at the north end of the gallery';
     else if (this.arenaCleared && !r.shortcut) hint = 'Head east, then south to open the bridge';
     if (shrine >= 0) {
-      hint = 'F · Rest at ' + Crossing.shrines[shrine].name + ' · Enemies return';
+      hint = 'F · Rest at ' + Watches[shrine].name + ' · Enemies return';
       if (use) {
         r.checkpoint = shrine;
         this.respawn();
-        UI.banner(Crossing.shrines[shrine].name);
+        UI.banner(Watches[shrine].name);
+        this.persist();
+        return;
+      }
+    } else if(link) {
+      const locked=this.area===Shore && link.to.area===Crossing && !r.stairs;
+      hint=locked ? 'Abbey stairs · Unbar from East Watch' : 'F · '+link.label;
+      if(use && !locked){
+        if(this.area===Crossing && link.to.area===Shore) r.stairs=true;
+        this.travel(link.to);
+        UI.banner(this.area.name);
         this.persist();
         return;
       }
@@ -149,18 +196,30 @@ class CampaignWorld extends World {
       }
     } else if (chest) {
       hint = 'F · Open chest';
-      if (use && this.take({it:makeItem(r.rewards[chest.id])})) {
-        r[chest.id] = true;
-        this.caches.get(chest).destroy();
-        this.caches.delete(chest);
+      if (use) {
+        this.pending=chest;
+        this.opts=r.rewards[chest.id].map(k=>({k,lv:1,own:WEAPONS[k] && Pack.find(k)}));
         Sound.play('chest');
-        this.persist();
+        UI.draft();
       }
-    } else if (r.shortcut && p.x < 14 && p.y > 17) hint = 'Shortcut unlocked · Explore the gallery';
+    } else if (this.area===Crossing && r.shortcut && p.x < 14 && p.y > 17) hint = 'Shortcut unlocked · Explore the gallery';
     if (hint !== this.prompt) {
       this.prompt = hint;
       $('#goal').textContent = hint;
     }
+  }
+
+  claim(o) {
+    const chest=this.pending;
+    if(!chest || !this.opts.includes(o) || !this.take({it:makeItem(o.k)})) return false;
+    this.run.opened.push(chest.id);
+    this.caches.get(chest).destroy();
+    this.caches.delete(chest);
+    this.pending=this.opts=null;
+    UI.resume();
+    this.persist();
+    this.updatePrompt();
+    return true;
   }
 
   persist() {
@@ -169,7 +228,7 @@ class CampaignWorld extends World {
 
   configureMenu() {
     $('#switch-world').textContent = 'World 1 · Roguelite';
-    $('#mode-description').textContent = 'World 2 · The Ashen Crossing. Find the far side of the barred bridge. Press F near braziers, gates and chests.';
+    $('#mode-description').textContent = 'World 2 · Cross the Crownspan or descend to the Lake of Bells. Press F at crystals, braziers and chests.';
     $('#aim-help').textContent = 'Aim and hold left click to fire your Warpack';
     $('#spell-keys').textContent = 'R, right click, Q, E';
     $('#together').hidden = true;
@@ -194,23 +253,43 @@ class CampaignWorld extends World {
       this.newRun();
       UI.resume();
       this.persist();
-      UI.banner(Crossing.name);
+      UI.banner(this.area.name);
     };
   }
 }
 
 const CampaignUI = {
+  draft() {
+    const w=this.w;
+    $('#banner').classList.remove('on');
+    this.first=false;
+    this.mode='draft';
+    w.paused=true;
+    w.keys={};
+    w.mouse.l=false;
+    $('#dt').textContent=w.pending.boss?'Spoils of the Bishop':'Choose one treasure';
+    $('#ds').textContent='Take one item · 1, 2 or 3';
+    const box=$('#opts');
+    box.innerHTML='';
+    for(const o of w.opts) box.append(this.card(o));
+    $('#reroll').hidden=$('#dpack').hidden=true;
+    const skip=$('#skip');
+    skip.hidden=false;
+    skip.textContent='Leave unopened';
+    skip.onclick=()=>{w.pending=w.opts=null; this.resume();};
+    this.show('draft');
+  },
   title() {
     const save = Save.read();
     this.sure = false;
     $('#play').textContent = save ? 'New campaign' : 'Enter World 2';
     $('#play').classList.toggle('hot', !save);
     $('#cont').hidden = $('#contt').hidden = !save;
-    if (save) $('#contt').textContent = 'Checkpoint · ' + Crossing.shrines[save.checkpoint].name;
+    if (save) $('#contt').textContent = 'Checkpoint · ' + Watches[save.checkpoint].name;
   },
   died() {
     this.w.persist();
-    $('#died').textContent = 'Returning to ' + Crossing.shrines[this.w.run.checkpoint].name;
+    $('#died').textContent = 'Returning to ' + Watches[this.w.run.checkpoint].name;
     $('#died').hidden = false;
   },
   end() {

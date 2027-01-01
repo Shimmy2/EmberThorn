@@ -1,6 +1,6 @@
 // Runs and rooms. A run has three floors. Each floor is five rooms and a boss,
 // and after every room you pick one of three doors.
-const MAP_W = 30, MAP_H = 30, T = { FLOOR: 0, WALL: 1, PROP: 3 };
+const MAP_W = campaignMode ? 54 : 30, MAP_H = MAP_W, T = { FLOOR: 0, WALL: 1, PROP: 3 };
 const FLOORS = [
   { n: 'The Ember Crypt', tint: 0xf0ecff, deco: 5, vines: .22, props: ['pillar', 'tomb', 'crystals'], mobs: { skel: 5, imp: 3, cult: 2, arch: 2 }, boss: 'bishop' },
   { n: 'The Briar Hollows', tint: 0xb8e8d0, deco: 4, vines: .5, props: ['thorns', 'thorns', 'pillar'], mobs: { craw: 5, skel: 3, arch: 2, wraith: 2, cult: 1, brute: 1 }, boss: 'briar' },

@@ -5,7 +5,7 @@ const CampaignSave = {
     try {
       const data = JSON.parse(localStorage.getItem(this.KEY));
       if (data?.version !== 1 || !Number.isInteger(data.checkpoint) ||
-          !Crossing.shrines[data.checkpoint] || !Array.isArray(data.pack) ||
+          !Watches[data.checkpoint] || !Array.isArray(data.pack) ||
           !data.pack.every(i => i && (Object.hasOwn(WEAPONS,i.k) || Object.hasOwn(RELICS,i.k)) &&
             Object.hasOwn(BAGS,i.bag) && Number.isInteger(i.gx) && Number.isInteger(i.gy) &&
             Number.isInteger(i.lv) && i.lv >= 1 && i.lv <= MAX_LV)) return null;
@@ -15,10 +15,10 @@ const CampaignSave = {
   write() {
     const w = UI.w;
     if (!w?.run || !['play','pack','pause'].includes(UI.mode)) return false;
-    const { checkpoint, shortcut, treasure, kills, time, embers } = w.run;
+    const { checkpoint, shortcut, kills, time, embers } = w.run;
     const data = {
-      version: 1, checkpoint, shortcut, treasure, kills, time, embers,
-      west: w.run.west, east: w.run.east, rewards: w.run.rewards,
+      version: 1, checkpoint, shortcut, kills, time, embers,
+      opened:w.run.opened, stairs:w.run.stairs, rewards: w.run.rewards,
       pack: Pack.items.map(({k,lv,xp,evo,gx,gy,bag}) => ({k,lv,xp,evo,gx,gy,bag})),
       slots: Object.fromEntries(SLOTS.map(([k]) => [k, Pack.items.indexOf(Pack.slots[k])])),
     };
@@ -34,11 +34,14 @@ const CampaignSave = {
     for (const [key] of SLOTS) Pack.slots[key] = Pack.items[data.slots?.[key]] || null;
     Pack.settle();
     w.run = w.initialState();
-    for (const key of ['checkpoint','shortcut','treasure','west','east','kills','time','embers']) {
+    for (const key of ['checkpoint','shortcut','stairs','kills','time','embers']) {
       if (typeof data[key] === typeof w.run[key]) w.run[key] = data[key];
     }
-    for (const {id,pool} of Crossing.chests) {
-      if (pool.includes(data.rewards?.[id])) w.run.rewards[id] = data.rewards[id];
+    for (const {id,pool} of Caches) {
+      if (Array.isArray(data.opened) ? data.opened.includes(id) : data[id]===true) w.run.opened.push(id);
+      const choices=data.rewards?.[id];
+      if(Array.isArray(choices) && choices.length===3 && new Set(choices).size===3 &&
+          choices.every(k=>pool.includes(k))) w.run.rewards[id]=choices;
     }
     w.respawn();
     return true;

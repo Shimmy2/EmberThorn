@@ -4,14 +4,18 @@ Open index.html for the original roguelite. Choose **World 2 · Campaign preview
 
 ## Campaign preview
 
-Start with a bow at West Watch. Use WASD to move, aim with the mouse and hold left click to fire even at empty ground. Release to stop. Each weapon recharges independently. Use R, right click, Q and E for spells, Space to dash, I for the Warpack and Esc to pause. Press F near a brazier to rest and set your checkpoint. Follow the candles up the west path and around the gallery. Open the west chest before entering the north gallery. Crossing either threshold seals both doors until the Bone Bishop falls. Claim the chest on the north wall, then look for a relic near East Watch. Head south and press F on the east side of the bridge to permanently bypass the gallery.
+Start with a bow at Pilgrim’s Rest on the Crownspan. Use WASD to move, aim with the mouse and hold left click to fire even at empty ground. Release to stop. Each weapon recharges independently. Use R, right click, Q and E for spells, Space to dash, I for the Warpack and Esc to pause. Press F near a brazier to rest and set your checkpoint. Press F at chests and choose one of three rewards by clicking or pressing 1–3. Leaving a chest unopened keeps the offers.
 
-Resting, dying and continuing a save restore full health at your checkpoint and repopulate the area. The boss returns on the next arena entry after a reset. Your pack, spell assignments, opened gate and claimed chests persist. Each chest rolls once per campaign from its own pool. Kills still grant weapon XP but drop no items or hearts. This is a solo test area, with no campaign ending yet.
+Walk right along the bridge to the Crown Gate. The crystal below Chain Tower leads down to the Lake of Bells. The lower paths you can see from the bridge use the same floor layout as the playable shore. At the lake, follow either bank to the abbey. Return via the lift until you have unbarred the abbey stairs from the east bank of the Ashen Crossing.
+
+At the Crown Gate, use the crystal to enter the Ashen Crossing. Follow the candles up the west path and around the gallery. Open the west chest before entering the north gallery. Crossing either threshold seals both doors until the Bone Bishop falls. Claim the chest on the north wall, then look for a relic near East Watch. Head south and press F on the east side of the bridge to permanently bypass the gallery.
+
+Resting, dying and continuing a save restore full health at your checkpoint and repopulate the area. The boss returns on the next arena entry after a reset. Your pack, spell assignments, opened gate and claimed chests persist. Each chest rolls once per campaign from its own pool. Kills still grant weapon XP but drop no items or hearts. This is a solo campaign preview, with no campaign ending yet.
 
 ## Working in parallel
 
 - World 1 owns js/map.js, the original run progression in World.enter, reward drafts and co-op. The default URL keeps the original emberthorn-run and emberthorn-1 storage keys.
-- World 2 owns js/worlds/campaign/map.js (fixed layout), world.js (CampaignWorld and campaign UI behavior) and save.js (checkpoint snapshots). Campaign progress uses emberthorn-campaign-1 and emberthorn-campaign-meta-1.
+- World 2 owns js/worlds/campaign/map.js (fixed layouts), vista.js (outdoor scenery), world.js (CampaignWorld and campaign UI behavior) and save.js (checkpoint snapshots). Campaign progress uses emberthorn-campaign-1 and emberthorn-campaign-meta-1.
 - World.mountRoom(build) handles shared scene setup. Map builders return the collision grid, bounds, theme, spawn, props, decor, doors and urns. The mode populates encounters after mounting. Both modes use the existing combat, art, inventory and pathfinding.
 - Coordinate shared changes to js/game.js, js/items.js, js/ui.js, js/save.js and index.html via pull requests. Avoid editing campaign files for roguelite changes. No build step or runtime dependencies were added.
 

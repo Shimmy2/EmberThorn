@@ -1,0 +1,186 @@
+// Outdoor layers share the same coordinates as the walkable maps. The shore
+// moves more slowly than the deck to preserve depth as the camera travels.
+function paintVista(w,m) {
+  const high=m.area===Highroad, random=rng(428), layers=[];
+  function layer(name,width,height,x,y,depth,scale=1){
+    const c=document.createElement('canvas');
+    c.width=width;c.height=height;
+    const q=c.getContext('2d');
+    layers.push(()=>{
+      w.textures.addCanvas(name,c);
+      const sprite=w.add.image(x,y,name).setOrigin(0).setDepth(depth).setScale(scale);
+      if(name==='quays' && high) w.below=sprite;
+      if(name==='water') w.water=sprite;
+    });
+    return q;
+  }
+  function poly(q,color,...points){
+    q.fillStyle=color;q.beginPath();
+    for(let i=0;i<points.length;i+=2)q.lineTo(points[i],points[i+1]);
+    q.closePath();q.fill();
+  }
+  function grad(q,y1,y2,...colors){
+    const g=q.createLinearGradient(0,y1,0,y2);
+    colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g;
+  }
+  function light(q,x,y,r){
+    const g=q.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0,'#ffecac');g.addColorStop(.12,'#ffab40bb');g.addColorStop(1,'#e9651000');
+    q.fillStyle=g;q.fillRect(x-r,y-r,2*r,2*r);
+  }
+  function stamp(q,key,x,y,s=1){
+    const i=w.textures.get(key).getSourceImage(),a=ART[key],W=i.width*s/a.s,H=i.height*s/a.s;
+    q.drawImage(i,x-W*a.ox,y-H*a.oy,W,H);
+  }
+  const sea=layer('water',2200,1400,-3300,-800,-100005,3);
+  sea.fillStyle=grad(sea,250,1150,'#122438','#315a72','#1c5264','#10243c');
+  sea.fillRect(0,0,2200,1400);
+  for(let i=0;i<23000;i++){
+    const x=random()*2200,y=random()*1400;
+    sea.fillStyle=i%3?'#05192d24':'#8de7df29';
+    sea.fillRect(x,y,random()*14+.4,random()*.7+.25);
+  }
+  for(let j=0;j<90;j++){
+    const x=random()*2200,y=random()*1400;
+    sea.strokeStyle='#94e5f32b';sea.lineWidth=.5;
+    for(let i=0;i<3;i++){sea.beginPath();sea.ellipse(x,y,7+i*6,1+i*1.4,0,.1,2.9);sea.stroke();}
+  }
+  const shore=high?openMap(Shore,Shore.shrines[0]):m;
+  const scale=high?.59:1;
+  const q=layer('quays',4080,2600,-2040*scale,high?1296-1296*scale+130:0,-100004,scale);
+  q.translate(2040,0);
+  function ground(ctx,map,deck){
+    const tiles=[];
+    map.g.forEach((row,y)=>row.forEach((v,x)=>{
+      if(v!==T.WALL)tiles.push(iso(x+.5,y+.5));
+    }));
+    tiles.sort((a,b)=>a[1]-b[1]);
+    for(const [x,y] of tiles){
+      const h=deck?58:25;
+      if(!deck)poly(ctx,'#74c5c484',x-57,y+h,x,y+h-30,x+57,y+h,x,y+h+30);
+      poly(ctx,'#12212a',x-48,y,x+48,y,x+48,y+h,x,y+h+24,x-48,y+h);
+      poly(ctx,'#283341',x-48,y,x,y+24,x,y+h+23,x-48,y+h-1);
+      for(let i=12;i<h;i+=14)poly(ctx,'#0e1925',x-48,y+i,x,y+i+24,x+48,y+i,x,y+i+27);
+    }
+    for(const [x,y] of tiles){
+      stamp(ctx,'floor'+Math.floor(random()*6),x,y);
+      if(!deck)poly(ctx,'#35647640',x-48,y,x,y-24,x+48,y,x,y+24);
+    }
+  }
+
+  // Stone watch spires, stepped buttresses, warm lancet windows and reflections.
+  function tower(c,x,y,width,height){
+    c.save();c.translate(x,y);
+    const u=width;
+    for(let i=0;i<55;i++){
+      c.fillStyle=i%5?'#07142045':'#ffc45c65';
+      c.fillRect((random()-.6)*u,i*3+5,random()*u*.55,1.8);
+    }
+    c.fillStyle=grad(c,-height,0,'#516579','#253549','#0f2030');
+    c.fillRect(-u/2,-height,u,height);
+    c.fillStyle='#06122070';c.fillRect(0,-height,u/2,height);
+    for(let i=0;i<height;i+=14){
+      c.fillStyle='#07152977';c.fillRect(-u/2,-i,u,2);
+      c.fillRect(i%28?-u*.25:u*.2,-i,2,14);
+    }
+    for(const d of [-1,1]){
+      const a=d*u*.4;
+      c.fillStyle='#384961';c.fillRect(a-u*.07,-height,u*.14,height);
+      poly(c,'#141e33',a-u*.11,-height,a,-height-u*.65,a+u*.11,-height);
+      for(let i=40;i<height-10;i+=76){
+        c.fillStyle='#100f1c';c.fillRect(a*.54-5,-i-16,10,35);
+        c.fillStyle='#ffbf65';c.fillRect(a*.54-2,-i-12,4,27);light(c,a*.54,-i,21);
+      }
+    }
+    poly(c,'#111f32',-u*.56,-height,0,-height-u*1.45,u*.56,-height);
+    poly(c,'#3b5163',-u*.56,-height,0,-height-u*1.45,-u*.08,-height);
+    c.restore();
+  }
+  ground(q,shore,false);
+  for(const [x,y,r,h] of [[-1440,840,115,300],[-1170,870,74,175],[-790,1130,96,185],
+    [-330,820,110,280],[0,900,60,162],[540,660,102,260],[890,880,146,340],[996,917,71,190],
+    [1430,1050,124,345],[540,1520,92,190],[-600,1700,96,235]]){
+    // Only silhouette towers against open water, keeping the deck readable.
+    let clear=true;
+    for(let py=y-h-r*1.4;py<=y+24;py+=14) for(let px=x-r*.6;px<=x+r*.6;px+=14){
+      const [u,v]=unIso(px,py);
+      if(shore.g[Math.floor(v)]?.[Math.floor(u)]===T.FLOOR) clear=false;
+    }
+    if(clear)tower(q,x,y,r,h);
+  }
+  if(high){
+    for(const p of shore.props)stamp(q,p.k,...iso(p.x,p.y));
+    for(const p of [...shore.decor,...shore.props]){
+      const [x,y]=iso(p.x,p.y);if(p.k!=='pillar')light(q,x,y-10,52);
+    }
+    q.globalCompositeOperation='source-atop';
+    q.fillStyle='#487c9948';q.fillRect(-2040,0,4080,2600);
+    const b=layer('span',3840,1200,-2400,330,-100003,1.25);
+    b.scale(.8,.8);b.translate(2400,-330);
+    // Masonry arch openings leave the lower walkways visible between piers.
+    for(let x=-2160;x<2160;x+=540){
+      b.fillStyle=grad(b,1360,1825,'#101722','#162234','#254559');
+      b.beginPath();b.moveTo(x,1320);b.lineTo(x+540,1320);b.lineTo(x+540,1825);
+      b.lineTo(x+494,1825);b.quadraticCurveTo(x+494,1460,x+270,1444);
+      b.quadraticCurveTo(x+46,1460,x+46,1825);b.lineTo(x,1825);b.fill();
+      b.strokeStyle='#53616d';b.lineWidth=7;b.stroke();
+      for(let i=0;i<16;i++){
+        b.fillStyle=i%2?'#20283a':'#2a3545';b.fillRect(x-48,1410+i*26,96,24);
+      }
+      b.fillStyle='#0a1326';b.fillRect(x-17,1435,34,296);
+      b.fillStyle='#b98146';b.fillRect(x-2,1435,4,146);
+      light(b,x,1475,56);
+    }
+    // The arch is taller than the viewport, with its threshold behind the deck.
+    const gx=2070,gy=1275;
+    b.save();b.translate(gx,gy);b.transform(1,.48,0,1,0,0);
+    b.fillStyle=grad(b,0,520,'#111a2b','#223950','#234357');
+    b.fillRect(-411,-20,822,550);
+    for(let i=0;i<16;i++){
+      b.fillStyle='#0c15285e';b.fillRect(-411,30*i,822,3);
+      b.fillRect(234,30*i,45,30);
+    }
+    b.fillStyle='#080e1a';b.fillRect(-240,-900,520,910);
+    for(let i=-9;i<=9;i++){
+      b.fillStyle='#263448';b.fillRect(i*22,-780,11,788);
+      b.fillStyle='#ab7443';b.fillRect(i*22,-780,2,785);
+    }
+    for(let i=0;i<8;i++){
+      b.fillStyle='#151a27';b.fillRect(-220,-i*96-10,440,20);
+      for(let j=-9;j<=9;j++){b.fillStyle='#aa7541';b.fillRect(j*22+3,-i*96-3,6,6);}
+    }
+    for(const sign of [-1,1]){
+      tower(b,sign*306,20,210,890);
+      b.fillStyle='#6b2532';b.fillRect(sign*252-32,-760,64,544);
+      poly(b,'#6b2532',sign*252-32,-216,sign*252+32,-216,sign*252,-148);
+      b.strokeStyle='#d5a25e';b.lineWidth=4;
+      b.strokeRect(sign*252-27,-586,54,352);
+      b.fillStyle='#daa754';b.fillRect(sign*252-3,-512,6,236);
+      light(b,sign*196,-93,110);
+    }
+    b.restore();
+    ground(b,m,true);
+    // Chain swags along the far edge and pennants on the supporting piers.
+    for(let x=-1870;x<1550;x+=540){
+      for(let j=0;j<=48;j++){
+        const f=j/48;
+        b.strokeStyle=j%2?'#141c2c':'#3e4351';
+        b.lineWidth=3;b.beginPath();
+        b.ellipse(x+540*f,1136+Math.sin(f*Math.PI)*55,7,j%2?3:5,.32*Math.cos(f*Math.PI),0,Math.PI*2);
+        b.stroke();
+      }
+    }
+    for(let x=-1620;x<=1620;x+=540){
+      poly(b,'#772437',x-24,1428,x+24,1428,x+24,1558,x,1590,x-24,1558);
+      poly(b,'#d59d57',x,1450,x+14,1482,x,1539,x-14,1482);
+      poly(b,'#561c2d',x,1462,x+8,1482,x,1518,x-8,1482);
+    }
+    for(let x=-1870;x<1700;x+=540){
+      for(const d of [-1,1]){
+        const y=1296+d*85;
+        stamp(b,'pillar',x,y,d===1?.49:.86);light(b,x,y-63,38);
+      }
+    }
+  }
+  for(const make of layers)make();
+}

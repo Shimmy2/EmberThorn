@@ -10,7 +10,7 @@ const read = file => readFileSync(resolve(__dirname,'..',file),'utf8');
 function boot(search, storage = new Map()) {
   const elements = new Map();
   function element() {
-    return {style:{}, dataset:{}, children:[], classList:{toggle(){},add(){},remove(){}},
+    return {style:{setProperty(){}}, dataset:{}, children:[], classList:{toggle(){},add(){},remove(){}},
       append(...nodes){ this.children.push(...nodes); }, querySelector:element };
   }
   const document = {
@@ -32,7 +32,7 @@ function boot(search, storage = new Map()) {
     vm.runInContext(read(file),ctx,{filename:file});
   }
   vm.runInContext('ART["p-soul"] = ART.bars = ART["p-arrow"] = ART["p-frost"] = {ox:.5,oy:.5,s:1}', ctx);
-  const api=vm.runInContext('({world,World,CampaignWorld,UI,Save,Meta,Pack,makeItem,Crossing,MAP_W,Sound})',ctx);
+  const api=vm.runInContext('({world,World,CampaignWorld,UI,Save,Meta,Pack,makeItem,Crossing,Highroad,Shore,Passages,Caches,Watches,MAP_W,Sound})',ctx);
   const {world:w,UI}=api;
   function drawable() {
     const obj = new Proxy({}, {get:(target,key)=>target[key] ?? (()=>obj)});
@@ -74,6 +74,7 @@ test('World 2 supports a long route, a one-way unlock, a cache and a checkpoint 
   assert.equal(find('#together').hidden,true);
   find('#play').onclick();
   assert.equal(UI.mode,'play');
+  w.run.checkpoint=0; w.respawn();
   const route=()=>w.flow[20*MAP_W+18];
   const long=route();
   assert.ok(long>30);
@@ -81,9 +82,10 @@ test('World 2 supports a long route, a one-way unlock, a cache and a checkpoint 
   function use(x,y) { Object.assign(w.p,{x,y}); w.keys.KeyF=true; w.step(.01); }
   use(13.5,20.5);
   assert.equal(w.run.shortcut,false);
-  const rewards = w.run.rewards;
+  const rewards = Object.fromEntries(Crossing.chests.map(c=>[c.id,w.run.rewards[c.id][0]]));
+  const choose=()=>{ assert.equal(UI.mode,'draft'); w.claim(w.opts[0]); };
   for (const c of Crossing.chests) assert.ok(c.pool.includes(rewards[c.id]));
-  use(5.5,8.5);
+  use(5.5,8.5); choose();
   assert.ok(Pack.find(rewards.west));
   use(9.5,7.5);
   assert.equal(w.boss,null);
@@ -97,9 +99,9 @@ test('World 2 supports a long route, a one-way unlock, a cache and a checkpoint 
   assert.equal(w.ents.length,remaining);
   assert.equal(w.boss,null);
   for (const d of Crossing.arena.doors) assert.equal(w.wallAt(d.x,d.y),false);
-  use(14.5,4.5);
+  use(14.5,4.5); choose();
   assert.ok(Pack.find(rewards.treasure));
-  use(23.5,6.5);
+  use(23.5,6.5); choose();
   assert.ok(Pack.find(rewards.east));
   use(15.5,20.5);
   assert.equal(w.run.shortcut,true);
@@ -205,6 +207,7 @@ test('World 1 keeps proximity autofire and left-click spell',()=>{
 test('campaign death resets a sealed arena and patrols, kills never roll loot',()=>{
   const {world:w,find,Crossing,Pack}=boot('?world=2');
   find('#play').onclick();
+  w.run.checkpoint=0; w.respawn();
   w.drop=()=>assert.fail('kill generated a drop');
   for (const e of [...w.ents]) { e.champ=true; w.kill(e); }
   assert.equal(Pack.items.length,1);
@@ -231,4 +234,67 @@ test('campaign death resets a sealed arena and patrols, kills never roll loot',(
   assert.ok(w.shots.some(s=>s.foe===w.boss));
   w.kill(w.boss);
   assert.equal(w.items.length,0);
+});
+
+test('all outdoor encounters, passages and randomized caches are reachable',()=>{
+  const {world:w,Highroad,Shore,Passages,Watches,Caches,MAP_W,find}=boot('?world=2');
+  find('#play').onclick();
+  assert.equal(w.area,Highroad);
+  assert.equal(Caches.length,15);
+  for(const area of [Highroad,Shore]){
+    w.travel(Watches.find(s=>s.area===area));
+    for(const point of [...area.chests,...w.ents,...w.links,...area.shrines]){
+      const {x,y}=point;
+      assert.ok(w.flow[Math.floor(y)*MAP_W+Math.floor(x)]>=0,area.name+' '+x+','+y);
+      assert.equal(w.blocked(x,y,.28),false);
+    }
+  }
+  for(const {id,pool} of Caches){
+    const offers=w.run.rewards[id];
+    assert.equal(new Set(offers).size,3);
+    assert.ok(offers.every(k=>pool.includes(k)));
+  }
+});
+
+test('one choice persists, leaving a chest does not reroll, travel preserves kills until rest',()=>{
+  const {world:w,find,UI,Save,Pack,Passages,Highroad,Shore,Crossing}=boot('?world=2');
+  find('#play').onclick();
+  function use({x,y}){Object.assign(w.p,{x,y}); w.updatePrompt(true);}
+  const c=Highroad.chests[0];
+  const options=w.run.rewards[c.id].join();
+  use(c);
+  assert.equal(UI.mode,'draft');
+  assert.equal(w.paused,true);
+  find('#skip').onclick();
+  assert.ok(w.caches.has(c));
+  assert.ok(Save.load());
+  use(c);
+  assert.equal(w.opts.map(o=>o.k).join(),options);
+  const old=w.opts;
+  assert.ok(w.claim(old[1]));
+  assert.equal(w.claim(old[2]),false);
+  assert.ok(Pack.find(old[1].k));
+  assert.ok(Save.load());
+  assert.equal(w.caches.has(c),false);
+  w.kill(w.ents[0]);
+  const count=w.ents.length;
+  w.p.hp=55;
+  use(Passages[2]);
+  assert.equal(w.area,Shore);
+  assert.equal(w.p.hp,55);
+  use(Passages[4]);
+  assert.equal(w.area,Shore);
+  use(Passages[3]);
+  assert.equal(w.ents.length,count);
+  use(Passages[0]);
+  assert.equal(w.area,Crossing);
+  use(Passages[5]);
+  assert.equal(w.area,Shore);
+  use(Shore.shrines[0]);
+  assert.ok(Save.load());
+  assert.equal(w.area,Shore);
+  use(Passages[4]);
+  assert.equal(w.area,Crossing);
+  use(Passages[1]);
+  assert.equal(w.ents.length,count+1);
 });
