@@ -389,7 +389,8 @@ test('campaign moves at 60% speed and offers five weapon classes while preservin
   const {world:w,find,CampaignWeapons,Caches,Pack,makeItem,Save}=boot('?world=2');
   startBridge(w,find,Pack);
   assert.deepEqual([...CampaignWeapons].sort(),['axe','bow','mace','staff','sword']);
-  assert.ok(Caches.every(c=>c.boss ? c.tier===4 : c.tier<4));
+  assert.ok(Caches.every(c=>c.boss ? c.tier===5 : c.tier<5));
+  assert.deepEqual([...new Set(Caches.map(c=>c.tier))].sort(),[1,2,3,4,5]);
   const baseline=boot('').world;
   baseline.newRun();
   function distance(scene){
@@ -554,4 +555,40 @@ test('tiered bow cards match the stored item across a reload',()=>{
   assert.equal(bow.lv,2);
   assert.equal(Pack.name(bow),'Hunting Bow');
   assert.equal(Pack.slots.main.k,'sword');
+});
+
+test('campaign kills leave tiers fixed until the player swaps in a chest weapon',()=>{
+  const {world:w,find,Pack,Highroad,Save}=boot('?world=2');
+  startBridge(w,find,Pack);
+  const old=Pack.slots.main;
+  old.xp=15; // Legacy save, one point short of level two
+  for(const enemy of [...w.ents]) w.kill(enemy);
+  assert.equal(old.lv,1);
+  assert.equal(old.xp,15);
+  const c=Highroad.chests.find(c=>c.id==='crown');
+  w.run.rewards[c.id]=['sword','bow','axe'];
+  Object.assign(w.p,c);
+  w.updatePrompt(true);
+  assert.ok(w.claim(w.opts[0]));
+  const upgrade=Pack.find('sword','stash');
+  assert.equal(Pack.name(upgrade),'Iron Sword');
+  assert.equal(Pack.slots.main,old);
+  assert.ok(Pack.move(upgrade,old.gx,old.gy,'war'));
+  assert.equal(Pack.slots.main,upgrade);
+  assert.equal(old.bag,'stash');
+  assert.ok(Save.write());
+  assert.ok(Save.load());
+  assert.equal(Pack.slots.main.lv,2);
+  assert.equal(Pack.find('sword','stash').lv,1);
+});
+
+test('World 1 kills still give weapons XP and levels',()=>{
+  const {world:w,Pack,makeItem}=boot('');
+  w.newRun();
+  const sword=makeItem('sword');
+  sword.xp=15;
+  Pack.add(sword);
+  w.kill(w.mob('skel',w.p.x+1,w.p.y));
+  assert.equal(sword.lv,2);
+  assert.equal(sword.xp,16);
 });

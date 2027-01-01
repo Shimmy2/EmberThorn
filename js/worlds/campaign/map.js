@@ -10,7 +10,7 @@ const Crossing = {
   arena: { left: 10, right: 19, top: 3, bottom: 13, doors: [{x:9.5,y:7.5},{x:19.5,y:7.5}] },
   chests: [
     { id:'west', x:5.5, y:8.5, tier:3, pool:["mace","axe","bow","sword","staff"] },
-    { id:'treasure', x:14.5, y:4.5, tier:4, pool:["sword","axe","mace","staff","bow"], boss:true },
+    { id:'treasure', x:14.5, y:4.5, tier:5, pool:["sword","axe","mace","staff","bow"], boss:true },
     { id:'east', x:23.5, y:6.5, tier:1, pool:["feather","moon","rune","bell"] },
   ],
   pockets: [
@@ -79,7 +79,7 @@ const Shore = {
     {id:'quay',x:29.5,y:37.5,tier:2, pool:["bow","sword","staff","mace"]},
     {id:'ferry',x:9.5,y:45.5,tier:2, pool:["axe","sword","bow","mace"]},
     {id:'bells',x:6.5,y:30.5,tier:1, pool:["moon","bell","rune","feather"]},
-    {id:'crypt',x:13.5,y:12.5,tier:3, pool:["staff","mace","axe","sword","bow"]},
+    {id:'crypt',x:13.5,y:12.5,tier:4, pool:["staff","mace","axe","sword","bow"]},
     {id:'cloister',x:30.5,y:8.5,tier:1, pool:["rune","moon","bell","feather"]},
     {id:'reef',x:45.5,y:39.5,tier:3, pool:["staff","sword","bow","axe"]},
     {id:'spire',x:47.5,y:24.5,tier:1, pool:["moon","bell","feather","rune"]},

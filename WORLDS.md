@@ -10,7 +10,7 @@ Walk right along the bridge to the Crown Gate. The crystal below Chain Tower lea
 
 At the Crown Gate, use the crystal to enter the Ashen Crossing. Follow the candles up the west path and around the gallery. Open the west chest before entering the north gallery. Crossing either threshold seals both doors until the Bone Bishop falls. Claim the chest on the north wall, then look for a relic near East Watch. Head south and press F on the east side of the bridge to permanently bypass the gallery.
 
-Resting, dying and continuing a save restore full health at your checkpoint and repopulate the area. The boss returns on the next arena entry after a reset. Your pack, spell assignments, opened gate and claimed chests persist. Each chest rolls once per campaign from its own pool. Kills still grant weapon XP but drop no items or hearts. This is a solo campaign preview, with no campaign ending yet.
+Resting, dying and continuing a save restore full health at your checkpoint and repopulate the area. The boss returns on the next arena entry after a reset. Your pack, spell assignments, opened gate and claimed chests persist. Each chest rolls once per campaign from its own pool. Kills award no weapon XP, items or hearts. Find better weapons in chests and drag one from the Stash onto the old weapon in the Cube. The lakeside crypt offers tier IV weapons and the Bishop guards tier V weapons. This is a solo campaign preview, with no campaign ending yet.
 
 ## Working in parallel
 

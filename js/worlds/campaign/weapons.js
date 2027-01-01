@@ -1,4 +1,4 @@
-// The existing level is the weapon's tier. Saves, kill XP and Cube effects
+// The existing level is the weapon's tier. Saves and Cube effects
 // therefore use the same value as chest cards and the inventory.
 const WeaponLines = {
   sword: ['Ash Sword','Iron Sword','Steel Sword','Knight’s Sword','Royal Sword'],

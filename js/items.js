@@ -123,7 +123,10 @@ const Pack = {
   spec(it) { const d = WEAPONS[it.k], s = it.evo ? { ...d, ...d.e } : { ...d }; if (it.fx.reach) s.range *= 1.25; if (it.fx.pierce) s.pierce += 3; if (it.fx.multi) { s.n++; s.half = Math.min(3.1, s.half * 1.3); } return s; },
   dmg(it) { return WEAPONS[it.k].dmg * (1 + .25 * (it.lv - 1)) * (it.evo ? 1.5 : 1) * (it.fx.might ? 1.25 : 1) * (1 + .1 * it.kin) * (this.has('fire', 2) ? 1.15 : 1) * (1 + .06 * Meta.rank('might')); },
   rate(it) { return WEAPONS[it.k].rate * (it.fx.haste ? .8 : 1) / (1 + (this.has('storm', 2) ? .12 : 0) + (this.has('storm', 4) ? .15 : 0)); },
-  gain(n) { const up = []; for (const w of this.war) if (this.isWeapon(w) && w.lv < MAX_LV) { w.xp += n; while (w.lv < MAX_LV && w.xp >= LV_XP[w.lv]) { w.lv++; if (!up.includes(w)) up.push(w); } } return up; },
+  gain(n) {
+    // Campaign tiers belong to individual drops, including on legacy saves.
+    if (campaignMode) return [];
+    const up = []; for (const w of this.war) if (this.isWeapon(w) && w.lv < MAX_LV) { w.xp += n; while (w.lv < MAX_LV && w.xp >= LV_XP[w.lv]) { w.lv++; if (!up.includes(w)) up.push(w); } } return up; },
   raise(it, n) { it.lv = Math.min(MAX_LV, it.lv + n); it.xp = Math.max(it.xp, LV_XP[it.lv - 1]); },
 };
 function makeItem(k, lv = 1) { lv = Math.min(MAX_LV, lv); return { k, lv, xp: LV_XP[lv - 1], evo: false, gx: 0, gy: 0, bag: 'war', cd: 0, auto: Math.random() * .4, fx: {}, kin: 0, swings: 0, sw: 0 }; }
