@@ -34,5 +34,5 @@ Motorul este Phaser 4.3.0, în `lib/`.
 Ce ajunge pe GitHub nu apare singur la linkul jocului. Proprietarul îi cere lui Claude să publice.
 
 ## Cum revenim la o versiune mai veche
-Versiunile sunt în `VERSIUNI.md` și la Tags pe GitHub. De acolo poți descărca oricare versiune ca arhivă ZIP.
+Versiunile sunt descrise în `VERSIUNI.md`. Pe GitHub, la Commits, fiecare are numărul în titlu. Ca să descarci una, apasă `<>` lângă ea, apoi Code, Download ZIP.
 Ca jocul să revină la o versiune, proprietarul îi spune lui Claude, de exemplu, „revino la v0.1.1”. Versiunile mai noi nu se pierd.

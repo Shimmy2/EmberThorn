@@ -1,6 +1,6 @@
 # Versiuni
 
-Fiecare versiune pusă online primește un număr și o etichetă (tag) cu același nume pe GitHub. Cea mai nouă e sus.
+Fiecare versiune pusă online primește un număr, iar pe GitHub are un commit cu numărul în titlu (de exemplu „Emberthorn v0.1.1”). Cea mai nouă e sus.
 
 ## v0.1.1 (1 ianuarie 2027)
 Prima versiune păstrată pe GitHub.
