@@ -168,16 +168,16 @@ test('campaign hold fires ready weapons independently, release recharges, R cast
   Pack.find('orb').auto=.2;
   emit('mousedown',click);
   w.hero(.01);
-  assert.deepEqual(shots,['bow']);
+  assert.deepEqual(shots,['sword']);
   emit('mouseup',click);
   w.hero(.05);
   emit('mousedown',click);
   w.hero(.01);
-  assert.deepEqual(shots,['bow']);
+  assert.deepEqual(shots,['sword']);
   w.hero(.2);
-  assert.deepEqual(shots,['bow','orb']);
+  assert.deepEqual(shots,['sword','orb']);
   w.hero(.5);
-  assert.deepEqual(shots,['bow','orb','bow']);
+  assert.deepEqual(shots,['sword','orb','sword']);
   assert.deepEqual(spells,[]);
   emit('mouseup',click);
   w.hero(3);
@@ -187,7 +187,7 @@ test('campaign hold fires ready weapons independently, release recharges, R cast
   assert.deepEqual(spells,['main']);
   emit('mousedown',click);
   w.hero(.01);
-  assert.deepEqual(shots.slice(3).sort(),['bow','orb']);
+  assert.deepEqual(shots.slice(3).sort(),['orb','sword']);
 });
 
 test('World 1 keeps proximity autofire and left-click spell',()=>{
@@ -397,4 +397,19 @@ test('campaign moves at 60% speed and offers six weapons while preserving legacy
   assert.ok(Save.write());
   assert.ok(Save.load());
   assert.ok(Pack.find('axe'));
+});
+
+test('fresh campaign starts with a ready Ash Sword that cleaves toward the mouse',()=>{
+  const {world:w,find,Pack}=boot('?world=2');
+  find('#play').onclick();
+  assert.equal(Pack.items.length,1);
+  assert.equal(Pack.slots.main.k,'sword');
+  const front=w.mob('skel',w.p.x+1.4,w.p.y);
+  const behind=w.mob('skel',w.p.x-1.4,w.p.y);
+  w.cur=[w.p.x+3,w.p.y];
+  w.mouse.l=true;
+  w.hero(.01);
+  assert.ok(front.hp<front.max);
+  assert.equal(behind.hp,behind.max);
+  assert.equal(w.shots.length,0);
 });

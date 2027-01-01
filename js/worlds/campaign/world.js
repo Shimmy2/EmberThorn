@@ -31,8 +31,9 @@ class CampaignWorld extends World {
   newRun() {
     this.run = this.initialState();
     Pack.reset();
-    Pack.add(makeItem('bow'));
-    Pack.find('bow').auto = 0;
+    const sword = makeItem('sword');
+    sword.auto = 0;
+    Pack.add(sword);
     this.respawn();
   }
 
@@ -165,7 +166,7 @@ class CampaignWorld extends World {
 
   think(e, dt) {
     if (!e.awake && !e.d.urn) {
-      // Attacking gives away your position just beyond the starting bow's range.
+      // Attacking gives away your position just beyond the bow's range.
       const sight = this.mouse.l ? 10 : 8;
       const distance=hyp(e.x-this.p.x,e.y-this.p.y);
       if (distance > sight || !this.sees(e,this.p)) return;
@@ -265,7 +266,7 @@ class CampaignWorld extends World {
 
   configureMenu() {
     $('#switch-world').textContent = 'World 1 · Roguelite';
-    $('#mode-description').textContent = 'World 2 · Cross the Crownspan or descend to the Lake of Bells. Press F at crystals, braziers and chests.';
+    $('#mode-description').textContent = 'World 2 · Start with the Ash Sword. Hold left click to cleave and press R to whirl. Press F at crystals, braziers and chests.';
     $('#aim-help').textContent = 'Aim and hold left click to fire your Warpack';
     $('#spell-keys').textContent = 'R, right click, Q, E';
     $('#together').hidden = true;
