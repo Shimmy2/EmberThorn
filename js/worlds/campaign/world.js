@@ -167,6 +167,7 @@ class CampaignWorld extends World {
   }
 
   fire(it) {
+    it.attackDuration=it.auto || Pack.rate(it);
     const trigger=it.runePower && (it.runeCount=((it.runeCount||0)+1)%3)===0;
     const damage=trigger ? Pack.dmg(it)*it.runePower : 0;
     const firstShot=this.shots.length, firstLob=this.lobs.length;
@@ -343,10 +344,11 @@ class CampaignWorld extends World {
     $('#spell-help').textContent = 'Each equipped weapon attacks independently. Copies stack.';
     $('#mana').hidden=$('#slots').hidden=true;
     $('#hotbar').classList.add('campaign-weapons');
+    CubeHUD.init();
     $('#openpack').innerHTML='Cube <kbd>I</kbd>';
     $('#cube-title').textContent='Cube';
     $('#tabs [data-t=evo]').textContent='Weapons';
-    $('#inventory-help').textContent='Open your Cube and Stash';
+    $('#inventory-help').textContent='Open inventory · C pins the live Cube';
     $('#together').hidden = true;
     $('#hearthB').hidden = true;
     $('#restart').textContent = 'Return to checkpoint';
@@ -375,16 +377,17 @@ class CampaignWorld extends World {
 }
 
 const CampaignUI = {
+  frame(w){
+    BaseUI.frame.call(this,w);
+    CubeHUD.update();
+  },
   resume(){
     $('#toasts').hidden=false;
     BaseUI.resume.call(this);
   },
   refresh(){
     BaseUI.refresh.call(this);
-    const counts=new Map();
-    for(const it of Pack.war) if(Pack.isWeapon(it)) counts.set(it.k,(counts.get(it.k)||0)+1);
-    $('#hotbar').innerHTML=Array.from(counts,([k,n])=>
-      `<span>${iconSVG(k)}${n>1?'<b>×'+n+'</b>':''}</span>`).join('');
+    CubeHUD.rebuild();
     if(this.mode==='pack'){
       const training=this.w.area===Armory && Pack.find('sword');
       $('#cube-title').textContent=training && !Pack.find('sword','war') ? 'Cube · Drag sword here' :

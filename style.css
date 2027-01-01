@@ -54,11 +54,40 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 20px; text-align: 
 @media (max-height: 660px) { #title h1 { font-size: 52px; margin: 0; } #title .vine { width: 380px; } #title p { margin: 6px auto; } #title .btn.big { padding: 9px 16px; font-size: 17px; } }
 #contt { color: #ffc873; font-weight: 700; margin: 4px 0 14px; } #savet { min-height: 1.5em; margin-top: 18px; }
 
-#hotbar.campaign-weapons { min-width: 210px; justify-content: center; flex-wrap: wrap; max-width: 42vw; }
-.campaign-weapons span { position: relative; display: grid; place-items: center; width: 42px; height: 48px; background: var(--ink); border: 1px solid var(--gold); }
-.campaign-weapons svg { width: 34px; height: 42px; }
-.campaign-weapons b { position: absolute; bottom: -3px; right: -4px; background: #100e16; color: var(--gold); padding: 0 3px; font-size: 15px; }
 .item.rune-tile { padding: 1px; background: #101523; }
 .item.rune-tile svg { display: block; overflow: visible; }
 .item.rune-linked { outline: 3px solid #65f8cd; outline-offset: -3px; box-shadow: inset 0 0 16px #36caa5aa; }
 #detail .rune-description { padding-right: 95px; }
+
+/* Campaign combat display */
+#hotbar.campaign-weapons { min-width: 200px; max-width: 45vw; justify-content: center; flex-wrap: wrap; gap: 5px; }
+#cube-monitor { position: absolute; bottom: 18px; right: 20px; display: grid; justify-items: end; gap: 8px; }
+#pin-cube { min-height: 34px; padding: 4px 10px; font-size: 15px; border-width: 1px; }
+#pin-cube[aria-pressed=true] { color: #ffdfa3; background: #1b1615; }
+#cube-preview {
+  --cell: clamp(24px, 4.5vh, 42px);
+  display: grid; grid-template-columns: repeat(6,var(--cell)); grid-template-rows: repeat(5,var(--cell));
+  background: linear-gradient(#cfb47933 1px,transparent 1px),linear-gradient(90deg,#cfb47933 1px,transparent 1px),#090b13d9;
+  background-size: var(--cell) var(--cell); border: 1px solid #cfa75e; outline: 4px solid #120e0de8;
+  box-shadow: 0 6px 24px #0009;
+}
+.cube-meter { position: relative; display: block; min-width: 0; min-height: 0; border: 1px solid #736556; background: #11121bf2; }
+#hotbar .cube-meter { width: clamp(32px,4vw,47px); height: clamp(40px,7vh,56px); }
+#cube-preview .cube-meter { margin: 1px; }
+.cube-meter i { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; }
+.cube-meter svg { position: absolute; width: 88%; height: 88%; }
+.cube-meter:not(.passive) .idle-icon svg { filter: grayscale(1) brightness(.46); }
+.cube-meter .charged-icon {
+  background: linear-gradient(to top, color-mix(in srgb,var(--charge) 46%,#10111a),color-mix(in srgb,var(--charge) 15%,#10111a));
+  box-shadow: inset 0 -3px var(--charge);
+}
+.cube-meter.charged, .cube-meter.passive { border-color: var(--charge); }
+.cube-meter.linked-weapon::after { content: ''; position: absolute; width: 6px; height: 6px; top: 3px; right: 3px; background: #77f9d1; transform: rotate(45deg); box-shadow: 0 0 4px #041e18; }
+@media (max-width: 1120px) {
+  #cube-monitor { top: 18px; bottom: auto; right: 16px; }
+  #cube-preview { --cell: clamp(21px,3vw,32px); }
+}
+@media (max-width: 720px) {
+  #hotbar.campaign-weapons { min-width: 100px; max-width: 36vw; gap: 2px; }
+  #hotbar .cube-meter { width: 26px; height: 34px; }
+}

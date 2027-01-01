@@ -14,6 +14,10 @@
   <div id="top"><div id="place"></div><div id="goal"></div><div id="pips"></div><div id="setbar"></div></div>
   <div id="boss" hidden><div></div><div class="bar"><i></i></div></div>
   <div id="banner"></div><div id="net" hidden></div><div id="died" hidden>You fell</div>
+  <aside id="cube-monitor" hidden>
+    <div id="cube-preview" aria-label="Live Cube" hidden></div>
+    <button id="pin-cube" class="btn" aria-controls="cube-preview"></button>
+  </aside>
   <div id="bottom">
     <div class="orb" id="hp"><i></i><b></b></div>
     <div id="mid"><div id="hotbar"></div><div id="dash"><i></i><span>Space: dash</span></div></div>
@@ -70,6 +74,7 @@
 <script src="js/worlds/campaign/map.js"></script>
 <script src="js/worlds/campaign/vista.js"></script>
 <script src="js/worlds/campaign/save.js"></script>
+<script src="js/worlds/campaign/hud.js"></script>
 <script src="js/worlds/campaign/world.js"></script>
 <script src="js/save.js"></script>
 <script src="js/ui.js"></script>

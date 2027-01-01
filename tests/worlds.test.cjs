@@ -10,7 +10,8 @@ const read = file => readFileSync(resolve(__dirname,'..',file),'utf8');
 function boot(search, storage = new Map()) {
   const elements = new Map();
   function element() {
-    return {style:{setProperty(){}}, dataset:{}, children:[], classList:{toggle(){},add(){},remove(){}},
+    return {setAttribute(k,v){this[k]=v;},blur(){},click(){this.onclick();},style:{setProperty(){}}, dataset:{}, children:[], classList:{toggle(){},add(){},remove(){}},
+      set innerHTML(value){this.html=value;this.children=[];},get innerHTML(){return this.html;},
       append(...nodes){ this.children.push(...nodes); }, querySelector:element };
   }
   const document = {
@@ -32,7 +33,7 @@ function boot(search, storage = new Map()) {
     vm.runInContext(read(file),ctx,{filename:file});
   }
   vm.runInContext('ART["p-fire"] = ART["p-soul"] = ART.bars = ART["p-arrow"] = ART["p-frost"] = {ox:.5,oy:.5,s:1}', ctx);
-  const api=vm.runInContext('({world,World,CampaignWorld,UI,Save,Meta,Pack,makeItem,Armory,Crossing,Highroad,Shore,Passages,Caches,Watches,RuneLinks,CampaignWeapons,MAP_W,Sound})',ctx);
+  const api=vm.runInContext('({world,World,CampaignWorld,UI,Save,Meta,Pack,makeItem,Armory,Crossing,Highroad,Shore,Passages,Caches,Watches,CubeHUD,RuneLinks,CampaignWeapons,MAP_W,Sound})',ctx);
   const {world:w,UI}=api;
   function drawable() {
     const obj = new Proxy({}, {get:(target,key)=>target[key] ?? (()=>obj)});
@@ -603,7 +604,7 @@ test('ready swords swing together then recharge independently',()=>{
   const a=Pack.slots.main, b=makeItem('sword');
   Pack.add(b);
   UI.refresh();
-  assert.match(find('#hotbar').innerHTML,/×2/);
+  assert.equal(find('#hotbar').children.length,2);
   assert.equal(find('#mana').hidden,true);
   assert.equal(find('#slots').hidden,true);
   assert.equal(a.auto,0);
@@ -753,4 +754,34 @@ test('campaign duplicates scale per type in equip order across swaps and reloads
   const a=rogue.makeItem('sword'), b=rogue.makeItem('sword');
   rogue.Pack.add(a); rogue.Pack.add(b);
   assert.equal(rogue.Pack.rate(a),rogue.Pack.rate(b));
+});
+
+test('campaign HUD tracks each copy, updates both views, and remembers the pin',()=>{
+  const {world:w,UI,CubeHUD,Pack,makeItem,find,emit,storage}=boot('?world=2');
+  startBridge(w,find,Pack);
+  const a=Pack.slots.main,b=makeItem('sword');
+  Pack.add(b);
+  Pack.add(makeItem('focusRune'));
+  Pack.add(makeItem('bow'),['stash']);
+  UI.refresh();
+  assert.equal(find('#cube-preview').hidden,true);
+  emit('keydown',{code:'KeyC'});
+  assert.equal(find('#cube-preview').hidden,false);
+  assert.equal(find('#hotbar').children.length,2);
+  assert.equal(find('#cube-preview').children.length,3);
+  assert.equal(CubeHUD.meters.length,4);
+  a.auto=Pack.rate(a)*.5;
+  b.auto=Pack.rate(b);
+  CubeHUD.update();
+  for(const meter of CubeHUD.meters)
+    assert.equal(meter.last,meter.it===a ? 50 : 0);
+  a.auto=b.auto=0;
+  CubeHUD.update();
+  for(const meter of CubeHUD.meters)assert.equal(meter.last,100);
+  const reloaded=boot('?world=2',storage);
+  assert.equal(reloaded.CubeHUD.pinned,true);
+  assert.equal(reloaded.find('#cube-monitor').hidden,true);
+  find('#pin-cube').click();
+  assert.equal(find('#cube-preview').hidden,true);
+  assert.equal(boot('?world=2',storage).CubeHUD.pinned,false);
 });

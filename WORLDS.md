@@ -12,6 +12,10 @@ At the Crown Gate, use the crystal to enter the Ashen Crossing. Follow the candl
 
 Resting, dying and continuing a save restore full health at your checkpoint and repopulate the area. The boss returns on the next arena entry after a reset. Your pack, opened gate and claimed chests persist. Each chest rolls once per campaign from its own pool. Kills award no weapon XP, items or hearts. Find better weapons in chests and drag one from the Stash onto the old weapon in the Cube. The lakeside crypt offers tier IV weapons and the Bishop guards tier V weapons. This is a solo campaign preview, with no campaign ending yet.
 
+## Live cooldowns
+
+Each weapon in the Cube has its own icon above the dash bar. Color rises from the bottom as the weapon recharges. A full icon is ready. A green diamond marks a rune link. Press C or click Pin Cube to show the same cooldowns in their actual Cube positions. This display preference stays on this browser. Press I to rearrange items.
+
 ## Directional runes
 
 Open the rune chest just above Pilgrim’s Rest. Press I and drag the rune into the Cube. Select Rotate to turn it clockwise. An arrow must touch the edge of a weapon. Linked items glow green when selected. The Focus Rune points one way and adds 100% weapon damage. Twin and Corner Runes point two ways and add 70% per linked weapon. Only the strongest rune on each weapon applies.
