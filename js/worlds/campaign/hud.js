@@ -45,6 +45,7 @@ const CubeHUD = {
       const fill=el('i','charged-icon',icon);
       box.append(fill);
       if(it.runePower)box.classList.add('linked-weapon');
+      if(it.linkedRunes?.length>1)box.classList.add('double-link');
       if(d.directional){
         const rotation='rotate('+(it.turn||0)*90+'deg)';
         box.querySelector('svg').style.transform=rotation;
@@ -73,9 +74,11 @@ const CubeHUD = {
       if(inGrid && !this.pinned)continue;
       const percent=meter.rune ? RuneLinks.percent(it) : it.auto<=0 ? 100 :
         Math.floor(100*clamp(1-it.auto/(it.attackDuration || Pack.rate(it)),0,1));
-      if(meter.primed!==!!it.storedPower){
-        meter.primed=!!it.storedPower;
-        box.classList.toggle('rune-primed',meter.primed);
+      const charges=it.chargedRunes?.length || 0;
+      if(meter.charges!==charges){
+        meter.charges=charges;
+        box.classList.toggle('rune-primed',charges>0);
+        box.classList.toggle('double-primed',charges>1);
       }
       if(percent===meter.last)continue;
       meter.last=percent;

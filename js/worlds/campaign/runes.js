@@ -1,6 +1,7 @@
 // Directions run clockwise from the right. A rune occupies one cell.
 const RuneLinks = {
   seconds:6,
+  capacity:2,
   shapes:{
     focusRune:{name:'Focus Rune',sides:[0],power:1,color:'#ffc06a'},
     twinRune:{name:'Twin Rune',sides:[0,2],power:.7,color:'#78e5ff'},
@@ -26,7 +27,8 @@ const RuneLinks = {
       it.linkedRunes=runes.filter(r=>this.connects(r,it))
         .sort((a,b)=>this.shapes[b.k].power-this.shapes[a.k].power);
       it.runePower=this.shapes[it.linkedRunes[0]?.k]?.power || 0;
-      if(!it.runePower) it.storedPower=0;
+      // Keep charges only while their source rune still points here.
+      it.chargedRunes=it.linkedRunes.filter(r=>it.chargedRunes?.includes(r)).slice(0,this.capacity);
     }
   },
   tick(dt){
@@ -38,7 +40,9 @@ const RuneLinks = {
       const linked=Pack.war.filter(w=>w.linkedRunes?.includes(r));
       if(!linked.length){ r.runeCharge=this.seconds; continue; }
       for(const w of linked){
-        w.storedPower=Math.max(w.storedPower||0,this.shapes[r.k].power);
+        // One slot per source, strongest first, even for two identical runes.
+        w.chargedRunes=w.linkedRunes.filter(source=>source===r || w.chargedRunes.includes(source))
+          .slice(0,this.capacity);
       }
       r.runeCharge=Math.max(0,charge-this.seconds)%this.seconds;
     }
@@ -47,9 +51,13 @@ const RuneLinks = {
     return Math.floor(100*clamp((r.runeCharge||0)/this.seconds,0,1));
   },
   consume(it){
-    const power=it.storedPower || 0;
-    it.storedPower=0;
-    return power;
+    const source=it.chargedRunes?.shift();
+    return source ? this.shapes[source.k].power : 0;
+  },
+  status(it){
+    const count=it.chargedRunes.length, max=Math.min(this.capacity,it.linkedRunes.length);
+    const power=it.chargedRunes.map(r=>Math.round(this.shapes[r.k].power*100)+'%').join(' → ');
+    return (this.effects[it.k]||'Burst')+' · '+count+'/'+max+' charged · '+(power || this.seconds+'s recharge');
   },
   description(it){
     const shape=this.shapes[it.k];

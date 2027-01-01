@@ -689,8 +689,8 @@ test('Twin Rune grants both swords independent charges on the same tick',()=>{
   assert.equal(e.hp,e.max);
   w.hero(.01);
   assert.equal(r.runeCharge,0);
-  assert.equal(a.storedPower,.7);
-  assert.equal(b.storedPower,.7);
+  assert.equal(a.chargedRunes.length,1);
+  assert.equal(b.chargedRunes.length,1);
   w.hero(10);
   assert.equal(r.runeCharge,4);
   assert.equal(e.hp,e.max);
@@ -698,12 +698,12 @@ test('Twin Rune grants both swords independent charges on the same tick',()=>{
   const hp=e.hp;
   assert.ok(hp<e.max);
   assert.equal(r.runeCharge,4);
-  assert.equal(b.storedPower,.7);
+  assert.equal(b.chargedRunes.length,1);
   w.fire(a);
   assert.equal(e.hp,hp);
   w.fire(b);
   assert.ok(e.hp<hp);
-  assert.equal(b.storedPower,0);
+  assert.equal(b.chargedRunes.length,0);
   w.hero(6);
   Pack.send(r,'stash');
   const end=e.hp;
@@ -837,19 +837,69 @@ test('Corner Rune charges both weapon types and saves the unspent charge and tim
   UI.refresh();
   RuneLinks.tick(6);
   CubeHUD.update();
-  assert.ok(CubeHUD.meters.filter(m=>!m.inGrid).every(m=>m.primed));
+  assert.ok(CubeHUD.meters.filter(m=>!m.inGrid).every(m=>m.charges===1));
   w.fire(sword);
   CubeHUD.update();
-  assert.equal(CubeHUD.meters.find(m=>m.it===sword).primed,false);
-  assert.equal(CubeHUD.meters.find(m=>m.it===mace).primed,true);
+  assert.equal(CubeHUD.meters.find(m=>m.it===sword).charges,0);
+  assert.equal(CubeHUD.meters.find(m=>m.it===mace).charges,1);
   RuneLinks.tick(2);
   assert.ok(Save.write());
   assert.ok(Save.load());
-  assert.equal(Pack.find('sword').storedPower,0);
+  assert.equal(Pack.find('sword').chargedRunes.length,0);
   assert.equal(Pack.find('bendRune').runeCharge,2);
   assert.equal(RuneLinks.consume(Pack.find('mace')),.7);
   assert.equal(RuneLinks.consume(Pack.find('mace')),0);
   RuneLinks.tick(4);
-  assert.equal(Pack.find('sword').storedPower,.7);
-  assert.equal(Pack.find('mace').storedPower,.7);
+  assert.equal(Pack.find('sword').chargedRunes.length,1);
+  assert.equal(Pack.find('mace').chargedRunes.length,1);
+});
+
+test('two linked runes power two successive attacks and survive reloading',()=>{
+  const {world:w,Pack,Save,find,makeItem,RuneLinks,CubeHUD,UI}=boot('?world=2');
+  startBridge(w,find,Pack);
+  const sword=Pack.slots.main;
+  const twin=makeItem('twinRune'), focus=makeItem('focusRune');
+  Pack.add(twin,['stash']);Pack.add(focus,['stash']);
+  Pack.move(twin,1,0,'war');
+  focus.turn=2;
+  Pack.move(focus,1,2,'war');
+  RuneLinks.tick(6);
+  assert.equal(sword.chargedRunes.length,2);
+  assert.ok(Save.write());
+  assert.ok(Save.load());
+  const blade=Pack.slots.main;
+  assert.equal(blade.chargedRunes.length,2);
+  assert.equal(blade.chargedRunes[0].k,'focusRune');
+  assert.equal(blade.chargedRunes[1].k,'twinRune');
+  UI.refresh();
+  const hud=CubeHUD.meters.find(m=>m.it===blade && !m.inGrid);
+  w.p.aim=0;
+  const e=w.mob('brute',w.p.x-1.6,w.p.y);
+  for(const left of [1,0,0]){
+    const before=e.hp, hadCharge=blade.chargedRunes.length>0;
+    w.fire(blade);
+    CubeHUD.update();
+    assert.equal(hud.charges,left);
+    assert.equal(e.hp<before,hadCharge);
+  }
+  RuneLinks.tick(6);
+  assert.equal(blade.chargedRunes.length,2);
+  Pack.send(Pack.find('focusRune'),'stash');
+  assert.equal(RuneLinks.consume(blade),.7);
+  assert.equal(RuneLinks.consume(blade),0);
+});
+
+test('two identical runes can charge a weapon, but one cannot bank both slots',()=>{
+  const {world:w,Pack,find,makeItem,RuneLinks}=boot('?world=2');
+  startBridge(w,find,Pack);
+  const sword=Pack.slots.main;
+  for(let i=0;i<3;i++){
+    const r=makeItem('twinRune');
+    Pack.add(r,['stash']);
+    Pack.move(r,1,i,'war');
+    RuneLinks.tick(6);
+    RuneLinks.tick(6);
+    assert.equal(sword.chargedRunes.length,Math.min(i+1,2));
+    assert.equal(new Set(sword.chargedRunes).size,sword.chargedRunes.length);
+  }
 });

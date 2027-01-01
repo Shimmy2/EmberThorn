@@ -19,7 +19,10 @@ const CampaignSave = {
     const data = {
       version: 1, checkpoint, shortcut, kills, time, embers,
       opened:w.run.opened, stairs:w.run.stairs, rewards: w.run.rewards,
-      pack: Pack.items.map(({k,lv,xp,evo,gx,gy,bag,turn,runeCharge,storedPower,copyRank}) => ({k,lv,xp,evo,gx,gy,bag,turn,runeCharge,storedPower,copyRank})),
+      pack: Pack.items.map(({k,lv,xp,evo,gx,gy,bag,turn,runeCharge,chargedRunes,copyRank}) => ({
+        k,lv,xp,evo,gx,gy,bag,turn,runeCharge,copyRank,
+        sources:chargedRunes?.map(r=>Pack.items.indexOf(r)),
+      })),
       slots: Object.fromEntries(SLOTS.map(([k]) => [k, Pack.items.indexOf(Pack.slots[k])])),
     };
     try { localStorage.setItem(this.KEY, JSON.stringify(data)); return true; }
@@ -33,6 +36,18 @@ const CampaignSave = {
     Pack.items = data.pack.map(item => Object.assign(makeItem(item.k, item.lv), item));
     for (const [key] of SLOTS) Pack.slots[key] = Pack.items[data.slots?.[key]] || null;
     Pack.settle();
+    Pack.items.forEach((it,i)=>{
+      if(!Pack.isWeapon(it))return;
+      const saved=data.pack[i];
+      if(Array.isArray(saved.sources)){
+        it.chargedRunes=it.linkedRunes.filter(r=>saved.sources.includes(Pack.items.indexOf(r)))
+          .slice(0,RuneLinks.capacity);
+      } else if(saved.storedPower){
+        // Old saves held a single power value without the source identity.
+        const match=it.linkedRunes.find(r=>RuneLinks.shapes[r.k].power===saved.storedPower);
+        if(match)it.chargedRunes=[match];
+      }
+    });
     w.run = w.initialState();
     for (const key of ['checkpoint','shortcut','stairs','kills','time','embers']) {
       if (typeof data[key] === typeof w.run[key]) w.run[key] = data[key];
