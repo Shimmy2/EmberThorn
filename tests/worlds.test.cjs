@@ -672,7 +672,7 @@ test('rune directions follow actual edges, rotation, stash and reload',()=>{
   assert.equal(Pack.slots.main.runePower,0);
 });
 
-test('a shared rune holds one charge until the first linked attack',()=>{
+test('Twin Rune grants both swords independent charges on the same tick',()=>{
   const {world:w,Pack,find,makeItem}=boot('?world=2');
   startBridge(w,find,Pack);
   const a=Pack.slots.main, b=makeItem('sword'), r=makeItem('twinRune');
@@ -688,18 +688,22 @@ test('a shared rune holds one charge until the first linked attack',()=>{
   w.fire(a);
   assert.equal(e.hp,e.max);
   w.hero(.01);
+  assert.equal(r.runeCharge,0);
+  assert.equal(a.storedPower,.7);
+  assert.equal(b.storedPower,.7);
   w.hero(10);
-  assert.equal(r.runeCharge,6);
+  assert.equal(r.runeCharge,4);
   assert.equal(e.hp,e.max);
   w.fire(a);
   const hp=e.hp;
   assert.ok(hp<e.max);
-  assert.equal(r.runeCharge,0);
-  w.fire(b);
+  assert.equal(r.runeCharge,4);
+  assert.equal(b.storedPower,.7);
+  w.fire(a);
   assert.equal(e.hp,hp);
-  w.hero(6);
   w.fire(b);
   assert.ok(e.hp<hp);
+  assert.equal(b.storedPower,0);
   w.hero(6);
   Pack.send(r,'stash');
   const end=e.hp;
@@ -822,4 +826,30 @@ test('rune timers persist independently and only equipped runes recharge',()=>{
   RuneLinks.tick(10);
   assert.equal(restored.runeCharge,3.5);
   assert.equal(Pack.find('bendRune').runeCharge,6);
+});
+
+test('Corner Rune charges both weapon types and saves the unspent charge and timer',()=>{
+  const {world:w,Pack,Save,find,makeItem,RuneLinks,UI,CubeHUD}=boot('?world=2');
+  startBridge(w,find,Pack);
+  const sword=Pack.slots.main, mace=makeItem('mace'), rune=makeItem('bendRune');
+  Pack.add(rune,['stash']);Pack.add(mace,['stash']);
+  Pack.move(rune,1,1,'war');Pack.move(mace,1,2,'war');
+  UI.refresh();
+  RuneLinks.tick(6);
+  CubeHUD.update();
+  assert.ok(CubeHUD.meters.filter(m=>!m.inGrid).every(m=>m.primed));
+  w.fire(sword);
+  CubeHUD.update();
+  assert.equal(CubeHUD.meters.find(m=>m.it===sword).primed,false);
+  assert.equal(CubeHUD.meters.find(m=>m.it===mace).primed,true);
+  RuneLinks.tick(2);
+  assert.ok(Save.write());
+  assert.ok(Save.load());
+  assert.equal(Pack.find('sword').storedPower,0);
+  assert.equal(Pack.find('bendRune').runeCharge,2);
+  assert.equal(RuneLinks.consume(Pack.find('mace')),.7);
+  assert.equal(RuneLinks.consume(Pack.find('mace')),0);
+  RuneLinks.tick(4);
+  assert.equal(Pack.find('sword').storedPower,.7);
+  assert.equal(Pack.find('mace').storedPower,.7);
 });

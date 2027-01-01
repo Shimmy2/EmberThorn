@@ -73,6 +73,10 @@ const CubeHUD = {
       if(inGrid && !this.pinned)continue;
       const percent=meter.rune ? RuneLinks.percent(it) : it.auto<=0 ? 100 :
         Math.floor(100*clamp(1-it.auto/(it.attackDuration || Pack.rate(it)),0,1));
+      if(meter.primed!==!!it.storedPower){
+        meter.primed=!!it.storedPower;
+        box.classList.toggle('rune-primed',meter.primed);
+      }
       if(percent===meter.last)continue;
       meter.last=percent;
       fill.style.clipPath='inset('+(100-percent)+'% 0 0 0)';

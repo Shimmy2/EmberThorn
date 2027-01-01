@@ -26,28 +26,34 @@ const RuneLinks = {
       it.linkedRunes=runes.filter(r=>this.connects(r,it))
         .sort((a,b)=>this.shapes[b.k].power-this.shapes[a.k].power);
       it.runePower=this.shapes[it.linkedRunes[0]?.k]?.power || 0;
+      if(!it.runePower) it.storedPower=0;
     }
   },
   tick(dt){
     for(const r of Pack.items){
       if(r.bag!=='war' || !this.shapes[r.k])continue;
       const charge=(r.runeCharge||0)+dt;
-      r.runeCharge=charge>=this.seconds-1e-9 ? this.seconds : charge;
+      if(charge<this.seconds-1e-9){ r.runeCharge=charge; continue; }
+      // Distribute before any weapon fires, including simultaneous duplicates.
+      const linked=Pack.war.filter(w=>w.linkedRunes?.includes(r));
+      if(!linked.length){ r.runeCharge=this.seconds; continue; }
+      for(const w of linked){
+        w.storedPower=Math.max(w.storedPower||0,this.shapes[r.k].power);
+      }
+      r.runeCharge=Math.max(0,charge-this.seconds)%this.seconds;
     }
   },
   percent(r){
     return Math.floor(100*clamp((r.runeCharge||0)/this.seconds,0,1));
   },
   consume(it){
-    // One charge per rune. A shared rune powers the first linked attack only.
-    const ready=it.linkedRunes?.find(r=>r.runeCharge>=this.seconds);
-    if(!ready)return 0;
-    ready.runeCharge=0;
-    return this.shapes[ready.k].power;
+    const power=it.storedPower || 0;
+    it.storedPower=0;
+    return power;
   },
   description(it){
     const shape=this.shapes[it.k];
-    return 'Charges in '+this.seconds+'s. The next linked attack deals '+Math.round(shape.power*100)+'% extra area damage.';
+    return 'Every '+this.seconds+'s, each linked weapon gains one charge for '+Math.round(shape.power*100)+'% extra area damage on its next attack.';
   },
   detail(it){
     const weapons=Pack.war.filter(w=>this.connects(it,w));

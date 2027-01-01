@@ -94,3 +94,6 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 20px; text-align: 
 .cube-meter.rune-meter.charged, .item.rune-tile.rune-ready {
   box-shadow: inset 0 0 9px var(--charge,var(--c)), 0 0 7px var(--charge,var(--c));
 }
+
+.cube-meter.linked-weapon::after { background: #10292a; border: 1px solid #77f9d1; }
+.cube-meter.linked-weapon.rune-primed::after { background: #95ffe5; border-color: white; box-shadow: 0 0 7px 2px #43ffcc; }

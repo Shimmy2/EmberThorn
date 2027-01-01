@@ -19,7 +19,7 @@ const CampaignSave = {
     const data = {
       version: 1, checkpoint, shortcut, kills, time, embers,
       opened:w.run.opened, stairs:w.run.stairs, rewards: w.run.rewards,
-      pack: Pack.items.map(({k,lv,xp,evo,gx,gy,bag,turn,runeCharge,copyRank}) => ({k,lv,xp,evo,gx,gy,bag,turn,runeCharge,copyRank})),
+      pack: Pack.items.map(({k,lv,xp,evo,gx,gy,bag,turn,runeCharge,storedPower,copyRank}) => ({k,lv,xp,evo,gx,gy,bag,turn,runeCharge,storedPower,copyRank})),
       slots: Object.fromEntries(SLOTS.map(([k]) => [k, Pack.items.indexOf(Pack.slots[k])])),
     };
     try { localStorage.setItem(this.KEY, JSON.stringify(data)); return true; }
