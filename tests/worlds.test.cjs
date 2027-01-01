@@ -32,7 +32,7 @@ function boot(search, storage = new Map()) {
     vm.runInContext(read(file),ctx,{filename:file});
   }
   vm.runInContext('ART["p-soul"] = ART.bars = ART["p-arrow"] = ART["p-frost"] = {ox:.5,oy:.5,s:1}', ctx);
-  const api=vm.runInContext('({world,World,CampaignWorld,UI,Save,Meta,Pack,makeItem,Crossing,Highroad,Shore,Passages,Caches,Watches,MAP_W,Sound})',ctx);
+  const api=vm.runInContext('({world,World,CampaignWorld,UI,Save,Meta,Pack,makeItem,Crossing,Highroad,Shore,Passages,Caches,Watches,CampaignWeapons,MAP_W,Sound})',ctx);
   const {world:w,UI}=api;
   function drawable() {
     const obj = new Proxy({}, {get:(target,key)=>target[key] ?? (()=>obj)});
@@ -108,6 +108,7 @@ test('World 2 supports a long route, a one-way unlock, a cache and a checkpoint 
   use(7.5,20.5);
   assert.ok(route()>0 && route()<long);
   use(21.5,8.5);
+  w.p.blockCd=1; // A randomized shield would block the lethal test hit.
   w.p.inv=0;
   w.hurt(999);
   assert.ok(w.p.dead>0);
@@ -299,16 +300,16 @@ test('one choice persists, leaving a chest does not reroll, travel preserves kil
   assert.equal(w.ents.length,count+1);
 });
 
-test('campaign patrols hit harder and move faster without shortening attack tells or stacking on rest',()=>{
+test('campaign patrols hit harder and move slower without shortening attack tells or stacking on rest',()=>{
   const {world:w,World,find}=boot('?world=2');
   find('#play').onclick();
   const base=World.prototype.mob.call(w,'skel',5,48);
   for(let i=0;i<2;i++){
     const enemy=w.ents.find(e=>e.k==='skel' && e.patrol);
-    assert.equal(enemy.max,Math.round(base.max*1.1));
+    assert.equal(enemy.max,2*Math.round(base.max*1.1));
     assert.equal(enemy.hp,enemy.max);
     assert.equal(enemy.dmg,base.dmg*1.3);
-    assert.equal(enemy.d.spd,base.d.spd*1.1);
+    assert.equal(enemy.d.spd,base.d.spd*1.1*.8);
     assert.equal(enemy.d.wind,base.d.wind);
     w.respawn();
   }
@@ -316,7 +317,7 @@ test('campaign patrols hit harder and move faster without shortening attack tell
   w.respawn();
   Object.assign(w.p,{x:10.5,y:7.5});
   w.enterArena();
-  assert.equal(w.boss.max,715);
+  assert.equal(w.boss.max,1430);
   assert.equal(w.boss.dmg,20);
 });
 
@@ -374,4 +375,26 @@ test('bridge fights engage in groups of three, five and a golem with staggered a
   w.hit(group(2)[1],1,null);
   assert.equal(awake(),3);
   assert.ok(group(2).every(e=>e.awake));
+});
+
+test('campaign moves at 60% speed and offers six weapons while preserving legacy gear',()=>{
+  const {world:w,find,CampaignWeapons,Caches,Pack,makeItem,Save}=boot('?world=2');
+  find('#play').onclick();
+  assert.deepEqual([...CampaignWeapons].sort(),['bow','orb','shield','sword','tome','wand']);
+  assert.ok(Caches.filter(c=>c.pool.includes('tome')).every(c=>c.boss));
+  const baseline=boot('').world;
+  baseline.newRun();
+  function distance(scene){
+    const p=scene.p;
+    scene.cur=[p.x+1,p.y];
+    scene.keys.KeyD=true;
+    const {x,y}=p;
+    scene.hero(.05);
+    return Math.hypot(p.x-x,p.y-y);
+  }
+  assert.ok(Math.abs(distance(w)/distance(baseline)-.6)<1e-8);
+  Pack.add(makeItem('axe'));
+  assert.ok(Save.write());
+  assert.ok(Save.load());
+  assert.ok(Pack.find('axe'));
 });

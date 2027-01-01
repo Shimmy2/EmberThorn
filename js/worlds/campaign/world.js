@@ -1,5 +1,7 @@
 // Campaign-specific rules. World 1 still instantiates World directly.
 class CampaignWorld extends World {
+  get moveSpeedScale() { return .6; }
+
   bake(m) {
     this.below=this.water=null;
     for(const key of ['water','quays','span']) if(this.textures.exists(key))this.textures.remove(key);
@@ -82,8 +84,9 @@ class CampaignWorld extends World {
     const e=super.mob(k,x,y);
     if (!e.d.boss && !e.d.urn) {
       // Apply after region scaling. Preserve attack tells and the shared World 1 definitions.
-      e.d={...e.d, spd:e.d.spd*1.1};
-      e.hp=e.max=Math.round(e.max*1.1);
+      e.d={...e.d, spd:e.d.spd*1.1*.8};
+      if(e.d.lunge) e.d.lunge*=.8;
+      e.hp=e.max=2*Math.round(e.max*1.1);
       e.dmg*=1.3;
     }
     return e;
@@ -116,8 +119,8 @@ class CampaignWorld extends World {
     this.sealArena(true);
     const b = this.boss = this.mob('bishop', 14.5, 7.5);
     // Keep the fight inside the gallery. The original blink and summons use the whole map.
-    b.d = {...b.d, moves:['fan','ring','rain']};
-    b.hp = b.max = 715;
+    b.d = {...b.d, spd:b.d.spd*.8, moves:['fan','ring','rain']};
+    b.hp = b.max = 1430;
     b.dmg = 20;
     b.awake = true;
     b.state = 'rest';

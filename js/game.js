@@ -287,7 +287,7 @@ class World extends Phaser.Scene {
     const [cx, cy] = this.cur; p.aim = Math.atan2(cy - p.y, cx - p.x); if (this.busy) this.castQ = null; let sx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), sy = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0), mx = 0, my = 0;
     if (sx || sy) { mx = sx + sy * 1.25; my = sy * 1.25 - sx; const l = hyp(mx, my); mx /= l; my /= l; if (!sx) { mx *= 1.2; my *= 1.2; } } if (this.botMove) [mx, my] = this.botMove;
     if (k.Space && p.dashCd <= 0) { p.dashCd = PLAYER.dash; p.dashT = .17; p.inv = Math.max(p.inv, .28); const a = mx || my ? Math.atan2(my, mx) : p.aim; p.dx = Math.cos(a) * 15; p.dy = Math.sin(a) * 15; Sound.play('dash'); this.burst(p.x, p.y, 0x8f8aa0, 8, 4); }
-    p.moving = !!(mx || my); const sp = PLAYER.spd * (1 + .04 * Meta.rank('swift')) * (Pack.has('storm', 4) ? 1.15 : 1); if (p.dashT > 0) this.walk(p, p.dx * dt, p.dy * dt); else this.walk(p, mx * sp * dt, my * sp * dt); if (p.moving) p.walk += dt * 11;
+    p.moving = !!(mx || my); const sp = PLAYER.spd * (this.moveSpeedScale ?? 1) * (1 + .04 * Meta.rank('swift')) * (Pack.has('storm', 4) ? 1.15 : 1); if (p.dashT > 0) this.walk(p, p.dx * dt, p.dy * dt); else this.walk(p, mx * sp * dt, my * sp * dt); if (p.moving) p.walk += dt * 11 * (this.moveSpeedScale ?? 1);
     if (!campaignMode && this.mouse.l) this.castQ = this.castQ || (Pack.slots.main?.cd <= 0 && p.mana >= WEAPONS[Pack.slots.main.k].mana ? 'main' : null); if (this.castQ) { this.cast(this.castQ); this.castQ = null; }
     let near = 99; for (const e of this.ents) if (!e.d.urn && !e.rise) near = Math.min(near, hyp(e.x - p.x, e.y - p.y) - e.d.r);
     const attacking = !campaignMode || this.mouse.l;
