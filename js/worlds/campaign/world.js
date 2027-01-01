@@ -28,6 +28,16 @@ class CampaignWorld extends World {
       })) };
   }
 
+  addPracticeWeapons() {
+    for (const key of CampaignWeapons) {
+      if (!Pack.find(key)) Pack.add(makeItem(key), ['stash']);
+    }
+  }
+
+  armoryEquipped() {
+    return runePractice ? Pack.war.some(Pack.isWeapon) : !!Pack.find('sword','war');
+  }
+
   newRun() {
     this.run = this.initialState();
     Pack.reset();
@@ -35,6 +45,7 @@ class CampaignWorld extends World {
       for (let copy=0; copy<2; copy++) {
         for (const key of Object.keys(RuneLinks.shapes)) Pack.add(makeItem(key), ['stash']);
       }
+      this.addPracticeWeapons();
     }
     this.respawn();
   }
@@ -285,7 +296,7 @@ class CampaignWorld extends World {
 
   armoryPrompt(use,near) {
     const door=this.map.doors[0];
-    const equipped=!!Pack.find('sword','war');
+    const equipped=this.armoryEquipped();
     let hint;
     if(this.starter){
       hint=near(Armory.chest) ? 'F · Take the Ash Sword' :
@@ -301,9 +312,9 @@ class CampaignWorld extends World {
         return this.updatePrompt();
       }
     } else if(!equipped){
-      hint='I · Move the Ash Sword from Stash to Cube';
+      hint=runePractice ? 'I · Move any weapon from Stash to Cube' : 'I · Move the Ash Sword from Stash to Cube';
     } else {
-      hint=near(Armory.exit) ? 'F · Open the door to the Crownspan' : 'Sword equipped · Follow the candles ↑ to the door';
+      hint=near(Armory.exit) ? 'F · Open the door to the Crownspan' : 'Weapon equipped · Follow the candles ↑ to the door';
       if(use && near(Armory.exit)){
         this.run.checkpoint=Watches.findIndex(s=>s.area===Highroad);
         this.respawn();
@@ -400,7 +411,7 @@ const CampaignUI = {
     CubeHUD.rebuild();
     if(this.mode==='pack'){
       const training=this.w.area===Armory && Pack.find('sword');
-      $('#cube-title').textContent=training && !Pack.find('sword','war') ? 'Cube · Drag sword here' :
+      $('#cube-title').textContent=training && !this.w.armoryEquipped() ? (runePractice ? 'Cube · Drag weapon here' : 'Cube · Drag sword here') :
         training ? 'Cube · Equipped' : 'Cube';
     }
   },

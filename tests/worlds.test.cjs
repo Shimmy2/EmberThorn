@@ -451,27 +451,49 @@ test('campaign sword gains reach and damage while World 1 keeps original stats',
   assert.equal(rogue.Pack.spec(sword).range,2.4);
 });
 
-test('rune practice starts with two of each in stash and preserves the campaign save',()=>{
+test('practice starts with all five weapons and six runes and preserves the campaign save',()=>{
   const normal=boot('?world=2');
   normal.find('#play').onclick();
   assert.ok(normal.Save.write());
   const original=normal.storage.get(normal.Save.KEY);
   const {world:w,find,Pack,Save}=boot('?world=2&runes=1',normal.storage);
   find('#play').onclick();
-  assert.equal(Pack.items.length,6);
+  assert.equal(Pack.items.length,11);
   assert.equal(Pack.war.length,0);
+  for(const key of ['sword','bow','staff','axe','mace'])
+    assert.equal(Pack.find(key,'stash').lv,1);
   for(const key of ['focusRune','twinRune','bendRune'])
     assert.equal(Pack.items.filter(it=>it.k===key && it.bag==='stash').length,2);
-  Object.assign(w.p,w.area.chest);
-  w.updatePrompt(true);
-  assert.ok(Pack.find('sword','stash'));
+  assert.equal(w.starter,null);
   assert.ok(Pack.send(Pack.find('focusRune'),'war'));
-  w.respawn();
+  const start=w.area;
+  Object.assign(w.p,start.exit);
+  w.updatePrompt(true);
+  assert.equal(w.area,start);
+  assert.ok(Pack.send(Pack.find('bow'),'war'));
+  w.updatePrompt(true);
+  assert.notEqual(w.area,start);
   assert.ok(Save.write());
   assert.ok(Save.load());
-  assert.equal(Pack.items.length,7);
+  assert.equal(Pack.items.length,11);
   assert.ok(Pack.find('focusRune','war'));
+  assert.ok(Pack.find('bow','war'));
   assert.equal(normal.storage.get(normal.Save.KEY),original);
+});
+
+test('older practice saves gain missing weapons without duplicating equipped gear',()=>{
+  const {Pack,Save,find,storage}=boot('?world=2&runes=1');
+  find('#play').onclick();
+  assert.ok(Pack.send(Pack.find('sword'),'war'));
+  assert.ok(Save.write());
+  const data=Save.read();
+  delete data.practiceWeapons;
+  data.pack=data.pack.filter(it=>it.k==='sword'||it.bag==='stash'&&it.k.endsWith('Rune'));
+  storage.set(Save.KEY,JSON.stringify(data));
+  assert.ok(Save.load());
+  assert.equal(Pack.items.length,11);
+  assert.ok(Pack.find('sword','war'));
+  assert.ok(Pack.find('staff','stash'));
 });
 
 test('armoury requires manual equipment and persists pickup and passage separately',()=>{
