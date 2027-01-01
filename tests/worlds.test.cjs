@@ -92,10 +92,10 @@ test('World 2 supports a long route, a one-way unlock, a cache and a checkpoint 
   use(13.5,20.5);
   assert.equal(w.run.shortcut,false);
   const rewards = Object.fromEntries(Crossing.chests.map(c=>[c.id,w.run.rewards[c.id][0]]));
-  const choose=()=>{ assert.equal(UI.mode,'draft'); w.claim(w.opts[0]); };
+  const choose=()=>{ assert.equal(UI.mode,'draft'); assert.ok(w.claim(w.opts[0])); };
   for (const c of Crossing.chests) assert.ok(c.pool.includes(rewards[c.id]));
   use(5.5,8.5); choose();
-  assert.ok(Pack.find(rewards.west));
+  assert.ok(Pack.find(rewards.west,'stash'));
   use(9.5,7.5);
   assert.equal(w.boss,null);
   use(10.5,7.5);
@@ -109,15 +109,14 @@ test('World 2 supports a long route, a one-way unlock, a cache and a checkpoint 
   assert.equal(w.boss,null);
   for (const d of Crossing.arena.doors) assert.equal(w.wallAt(d.x,d.y),false);
   use(14.5,4.5); choose();
-  assert.ok(Pack.find(rewards.treasure));
+  assert.ok(Pack.find(rewards.treasure,'stash'));
   use(23.5,6.5); choose();
-  assert.ok(Pack.find(rewards.east));
+  assert.ok(Pack.find(rewards.east,'stash'));
   use(15.5,20.5);
   assert.equal(w.run.shortcut,true);
   use(7.5,20.5);
   assert.ok(route()>0 && route()<long);
   use(21.5,8.5);
-  w.p.blockCd=1; // A randomized shield would block the lethal test hit.
   w.p.inv=0;
   w.hurt(999);
   assert.ok(w.p.dead>0);
@@ -474,4 +473,41 @@ test('armoury requires manual equipment and persists pickup and passage separate
   assert.ok(Save.load());
   assert.equal(w.area,Highroad);
   assert.equal(Pack.slots.main.k,'sword');
+});
+
+test('campaign chests store duplicate weapons without upgrading or equipping them',()=>{
+  const {world:w,Pack,Save,find,Highroad}=boot('?world=2');
+  startBridge(w,find,Pack);
+  const c=Highroad.chests[0];
+  w.run.rewards[c.id]=['sword','bow','rune'];
+  Object.assign(w.p,c);
+  w.updatePrompt(true);
+  assert.ok(w.claim(w.opts[0]));
+  assert.equal(Pack.slots.main.lv,1);
+  assert.equal(Pack.war.length,1);
+  assert.ok(Save.load());
+  const copy=Pack.find('sword','stash');
+  assert.ok(copy);
+  assert.notEqual(copy,Pack.slots.main);
+  assert.equal(Pack.war.length,1);
+  assert.ok(Pack.send(copy,'war'));
+  assert.equal(Pack.war.length,2);
+});
+
+test('full Stash keeps the chest available even when the Cube has room',()=>{
+  const {world:w,Pack,makeItem,find,Highroad}=boot('?world=2');
+  startBridge(w,find,Pack);
+  for(let i=0;i<6;i++)assert.equal(Pack.add(makeItem('bow'),['stash']),'stash');
+  const c=Highroad.chests[0];
+  Object.assign(w.p,c);
+  w.updatePrompt(true);
+  const choice=w.opts[0];
+  assert.equal(w.claim(choice),false);
+  assert.ok(w.caches.has(c));
+  assert.equal(w.run.opened.includes(c.id),false);
+  assert.equal(Pack.war.length,1);
+  Pack.remove(Pack.find('bow','stash'));
+  assert.ok(w.claim(choice));
+  assert.equal(Pack.war.length,1);
+  assert.ok(Pack.find(choice.k,'stash'));
 });

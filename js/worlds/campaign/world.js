@@ -239,7 +239,7 @@ class CampaignWorld extends World {
       hint = 'F · Open chest';
       if (use) {
         this.pending=chest;
-        this.opts=r.rewards[chest.id].map(k=>({k,lv:1,own:WEAPONS[k] && Pack.find(k)}));
+        this.opts=r.rewards[chest.id].map(k=>({k,lv:1}));
         Sound.play('chest');
         UI.draft();
       }
@@ -260,12 +260,10 @@ class CampaignWorld extends World {
       if(use && near(Armory.chest)){
         const sword=makeItem('sword');
         sword.auto=0;
-        Pack.add(sword,['stash']);
+        if(!this.stashReward(sword)) return;
         this.starter.destroy();
         this.starter=null;
-        UI.sel=sword;
         Sound.play('chest');
-        UI.toast('Ash Sword in Stash · Press I to equip it');
         this.persist();
         return this.updatePrompt();
       }
@@ -289,9 +287,18 @@ class CampaignWorld extends World {
     }
   }
 
+  stashReward(item) {
+    // Even duplicates are separate items. Only the player can put them in the Cube.
+    if(!Pack.add(item,['stash'])) return false;
+    UI.sel=item;
+    UI.toast(Pack.name(item)+' in Stash · Press I to equip',Pack.icon(item));
+    return true;
+  }
+
   claim(o) {
     const chest=this.pending;
-    if(!chest || !this.opts.includes(o) || !this.take({it:makeItem(o.k)})) return false;
+    if(!chest || !this.opts.includes(o) || !this.stashReward(makeItem(o.k))) return false;
+    Sound.play('pick');
     this.run.opened.push(chest.id);
     this.caches.get(chest).destroy();
     this.caches.delete(chest);
@@ -309,7 +316,7 @@ class CampaignWorld extends World {
   configureMenu() {
     $('#switch-world').textContent = 'World 1 · Roguelite';
     $('#mode-description').textContent = 'World 2 · Find your first weapon in the Old Armoury. Press F to interact and I to open the Cube.';
-    $('#aim-help').textContent = 'Aim and hold left click to fire your Warpack';
+    $('#aim-help').textContent = 'Aim and hold left click to fire your Cube weapons';
     $('#spell-keys').textContent = 'R, right click, Q, E';
     $('#openpack').innerHTML='Cube <kbd>I</kbd>';
     $('#cube-title').textContent='Cube';
@@ -367,7 +374,7 @@ const CampaignUI = {
     w.keys={};
     w.mouse.l=false;
     $('#dt').textContent=w.pending.boss?'Spoils of the Bishop':'Choose one treasure';
-    $('#ds').textContent='Take one item · 1, 2 or 3';
+    $('#ds').textContent='Choose one for your Stash · 1, 2 or 3';
     const box=$('#opts');
     box.innerHTML='';
     for(const o of w.opts) box.append(this.card(o));
