@@ -17,7 +17,7 @@ Fiecare are Warpack-ul și recompensele lui. Mergeți mai departe când stați a
 ## Controale
 - WASD sau săgeți: mișcare, mouse: ochești
 - Click stânga, click dreapta, Q, E: vrăjile a patru arme
-- Space: eschivă, I sau Tab: Warpack și Stash, Esc: pauză, M: sunet
+- Space: eschivă, I sau Tab: Warpack și Stash, Esc: pauză, M: sunet, F: ecran complet
 
 ## Unde se modifică
 - `js/items.js`: arme, relicve, seturi (`SETS`), bonusuri de vecinătate (`BONDS`), îmbunătățiri (`UPGRADES`)

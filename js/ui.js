@@ -15,8 +15,10 @@ const UI = {
     addEventListener('mousedown', e => { if (this.mode !== 'play' || e.target.closest('button,.panel')) return; if (e.button === 0) world.mouse.l = true; if (e.button === 2) world.castQ = 'rmb'; });
     addEventListener('mouseup', e => { if (e.button === 0) world.mouse.l = false; }); addEventListener('contextmenu', e => e.preventDefault());
     addEventListener('blur', () => { world.keys = {}; world.mouse.l = false; if (this.mode === 'play' && !Net.on) this.pause(); });
+    $('#full').onclick = () => { $('#full').blur(); this.full(); };
+    document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement; $('#full').setAttribute('aria-pressed', on); $('#full').title = on ? 'Leave full screen (F)' : 'Full screen (F)'; if (!on) { navigator.keyboard?.unlock?.(); if (!this.leaving && this.mode === 'play' && !Net.on) this.pause(); } this.leaving = false; });
     addEventListener('keydown', e => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return; const c = e.code; if (c === 'KeyM') return this.toast(Sound.toggle() ? 'Sound off' : 'Sound on');
+      if (e.ctrlKey || e.metaKey || e.altKey) return; const c = e.code; if (c === 'KeyM') return this.toast(Sound.toggle() ? 'Sound off' : 'Sound on'); if (c === 'KeyF') { if (!e.repeat) this.full(); return; }
       if (this.mode === 'play') { if (['Space', 'Tab', 'ArrowUp', 'ArrowDown'].includes(c)) e.preventDefault(); if (e.repeat) return; if (c === 'KeyI' || c === 'Tab') return this.pack(true); if (c === 'Escape') return this.pause(); if (c === 'KeyQ') world.castQ = 'q'; if (c === 'KeyE') world.castQ = 'e'; world.keys[c] = true; }
       else if (this.mode === 'pack') { if (c === 'KeyI' || c === 'Escape') { e.preventDefault(); return this.pack(false); } const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[c]; if (d && this.sel) { e.preventDefault(); this.tryMove(this.sel, this.sel.gx + d[0], this.sel.gy + d[1], this.sel.bag); } }
       else if (this.mode === 'draft' && c === 'KeyI' && world.chest) { this.mode = 'play'; this.pack(true); } else if (this.mode === 'draft' && /^Digit[123]$/.test(c)) $('#opts').children[c[5] - 1]?.click(); else if (this.mode === 'pause' && c === 'Escape') this.resume();
@@ -33,6 +35,12 @@ const UI = {
   title() { const d = Save.read(); this.sure = false; $('#cont').hidden = !d; $('#play').classList.toggle('hot', !d); $('#play').textContent = d ? 'New run' : 'Enter the crypt'; $('#contt').hidden = !d; if (d) $('#contt').textContent = `Your saved run: ${FLOORS[d.run.floor].n}, ${d.run.type === 'boss' ? 'the boss' : 'room ' + d.run.room}`; },
   embers() { document.querySelectorAll('.embers').forEach(e => e.textContent = Meta.d.embers); },
   show(id) { document.querySelectorAll('.screen').forEach(s => s.hidden = s.id !== id); },
+  // In full screen Esc belongs to the browser. Where the browser allows it, the lock gives Esc back to the game; elsewhere Esc leaves full screen and the game pauses.
+  async full() {
+    if (document.fullscreenElement) { this.leaving = true; return document.exitFullscreen().catch(() => { this.leaving = false; }); }
+    try { await document.documentElement.requestFullscreen(); } catch { return this.toast('Full screen is blocked here. Try F11.'); }
+    try { await navigator.keyboard.lock(['Escape']); } catch {}
+  },
   pause() { $('#savet').textContent = ''; $('#save').hidden = this.w.run.coop; this.mode = 'pause'; this.w.paused = true; this.w.keys = {}; this.show('pause'); Save.write(); }, resume() { this.mode = 'play'; this.w.paused = false; this.w.mouse.l = false; this.show(null); document.activeElement?.blur(); },
 
   lobby(all) { if (this.mode !== 'lobby') return; const hosts = all.filter(p => p.s.role === 'host' && !p.s.of), key = Net.role + hosts.map(h => h.id).join() + all.length; if (key === this.lk) return; this.lk = key; const B = $('#lb'); B.innerHTML = ''; const add = (t, f, c) => { const b = el('button', 'btn big ' + c, t); b.onclick = f; B.append(b); };
