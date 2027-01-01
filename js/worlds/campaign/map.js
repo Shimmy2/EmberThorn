@@ -13,9 +13,10 @@ const Crossing = {
     { id:'treasure', x:14.5, y:4.5, pool:['tome','crossbow','scythe','horn','lantern'], boss:true },
     { id:'east', x:23.5, y:6.5, pool:['feather','moon','rune','skull'] },
   ],
-  enemies: [
-    ['skel', 7.5, 14.5], ['imp', 6.5, 8.5], ['skel', 8.5, 6.5],
-    ['arch', 23.5, 11.5], ['skel', 22.5, 14.5], ['brute', 23.5, 17.5],
+  pockets: [
+    // Watch defenders stay on their respective sides of the boss arena.
+    [['skel',7,11],['imp',6,10],['arch',8,7]],
+    [['brute',22,17],['arch',20,16],['arch',23,16]],
   ],
 };
 
@@ -63,12 +64,12 @@ const Highroad = {
     {id:'sentry',x:40.5,y:10.5,pool:['ring','heartthorn','skull','moon','rune']},
     {id:'crown',x:46.5,y:10.5,pool:['crossbow','mace','wheel','horn','briar']},
   ],
-  enemies:[
-    ['imp',11.5,42.5],['skel',13.5,41.5],['arch',15.5,35.5],['imp',17.5,36.5],
-    ['craw',18.5,37.5],['brute',21.5,32.5],['arch',22.5,30.5],['skel',23.5,32.5],
-    ['craw',31.5,23.5],['craw',32.5,22.5],['cult',34.5,18.5],['arch',36.5,18.5],
-    ['wraith',38.5,16.5],['skel',40.5,13.5],['skel',40.5,14.5],['brute',44.5,9.5],
-    ['cult',45.5,7.5],['arch',46.5,8.5],
+  pockets: [
+    // Rush the bow, then screen a ranged pair, then pin the player behind a golem.
+    [['imp',11,42],['skel',13,42],['arch',13,39]],
+    [['skel',19,34],['craw',18,36],['imp',20,35],['cult',20,32],['arch',22,32]],
+    [['brute',33,20],['arch',34,17],['arch',36,19]],
+    [['wraith',42,12],['skel',43,11],['brute',44,10],['cult',44,8],['arch',46,9]],
   ],
 };
 const Shore = {
@@ -83,14 +84,16 @@ const Shore = {
     {id:'reef',x:45.5,y:39.5,pool:['scepter','tome','flask','briar','whip']},
     {id:'spire',x:47.5,y:24.5,pool:['heartthorn','skull','ring','feather','rune']},
   ],
-  enemies:[
-    ['craw',19,37],['craw',17,39],['arch',15,40],['brute',10,42],['skel',8,44],
-    ['imp',10,35],['imp',11,33],['cult',8,31],['wraith',10,29],['skel',9,23],
-    ['arch',10,20],['brute',13,17],['arch',16,13],['cult',13,14],['skel',19,15],
-    ['craw',23,15],['craw',24,16],['wraith',28,13],['cult',30,11],['arch',32,10],
-    ['brute',37,12],['skel',39,13],['imp',44,19],['imp',45,21],['arch',47,23],
-    ['cult',43,25],['wraith',45,29],['brute',45,36],['arch',43,39],['skel',46,38],
-    ['craw',36,36],['craw',37,37],['arch',34,35],
+  pockets: [
+    // Quay, ferry, west tower, crypt, cloister, abbey, reef and east causeway.
+    [['craw',16,37],['craw',15,39],['arch',14,41]],
+    [['brute',10,41],['arch',7,43],['arch',10,45]],
+    [['imp',10,32],['imp',11,31],['wraith',9,30],['cult',7,28],['arch',11,27]],
+    [['brute',11,17],['skel',12,16],['arch',10,14],['cult',14,14]],
+    [['craw',26,15],['craw',28,16],['wraith',29,13],['cult',30,11],['arch',32,10]],
+    [['imp',44,22],['imp',45,23],['arch',47,25],['cult',43,25]],
+    [['brute',45,36],['arch',43,39],['arch',46,38]],
+    [['craw',35,35],['skel',36,37],['arch',38,35]],
   ],
 };
 const Regions = {bridge:Highroad, shore:Shore, crossing:Crossing};

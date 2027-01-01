@@ -78,7 +78,7 @@ test('World 2 supports a long route, a one-way unlock, a cache and a checkpoint 
   const route=()=>w.flow[20*MAP_W+18];
   const long=route();
   assert.ok(long>30);
-  for (const [,x,y] of Crossing.enemies) assert.ok(w.flow[Math.floor(y)*MAP_W+Math.floor(x)]>=0);
+  for (const [,x,y] of Crossing.pockets.flat()) assert.ok(w.flow[Math.floor(y)*MAP_W+Math.floor(x)]>=0);
   function use(x,y) { Object.assign(w.p,{x,y}); w.keys.KeyF=true; w.step(.01); }
   use(13.5,20.5);
   assert.equal(w.run.shortcut,false);
@@ -222,7 +222,7 @@ test('campaign death resets a sealed arena and patrols, kills never roll loot',(
   w.p.dead=.001;
   w.step(.01);
   assert.equal(w.p.x,Crossing.shrines[0].x);
-  assert.equal(w.ents.length,Crossing.enemies.length);
+  assert.equal(w.ents.length,Crossing.pockets.flat().length);
   assert.equal(w.boss,null);
   assert.equal(w.bars.length,0);
   Object.assign(w.p,{x:10.5,y:7.5});
@@ -341,4 +341,37 @@ test('campaign sight reaches eight tiles and covers bow range when attacking',()
   w.g[45][9]=0;
   w.think(patrol,.01);
   assert.equal(patrol.awake,true);
+});
+
+test('bridge fights engage in groups of three, five and a golem with staggered archers',()=>{
+  const {world:w,find}=boot('?world=2');
+  find('#play').onclick();
+  const group=i=>w.ents.filter(e=>e.group===i);
+  const awake=()=>w.ents.filter(e=>e.awake).length;
+  const scan=()=>w.ents.forEach(e=>w.think(e,.01));
+  scan();
+  assert.equal(awake(),0);
+  w.mouse.l=true;
+  scan();
+  assert.equal(awake(),3);
+  assert.ok(group(0).every(e=>e.awake));
+  Object.assign(w.p,{x:13.5,y:40.5});
+  scan();
+  assert.equal(awake(),3);
+  for(const e of group(0))w.kill(e);
+  scan();
+  assert.equal(awake(),5);
+  assert.ok(group(1).every(e=>e.awake));
+  Object.assign(w.p,{x:31.5,y:22.5});
+  scan();
+  assert.equal(awake(),8);
+  const [tank,a,b]=group(2);
+  assert.equal(tank.k,'brute');
+  assert.equal(a.k,'arch');
+  assert.equal(b.k,'arch');
+  assert.ok(b.d.wind>a.d.wind);
+  w.respawn();
+  w.hit(group(2)[1],1,null);
+  assert.equal(awake(),3);
+  assert.ok(group(2).every(e=>e.awake));
 });

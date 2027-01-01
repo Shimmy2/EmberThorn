@@ -50,9 +50,17 @@ class CampaignWorld extends World {
     this.mouse.l = false;
     if(rest) this.p = { hp: this.maxHp, mana: PLAYER.mana };
     this.mountRoom(r=>this.area===Crossing ? {...buildCrossing(r),start:at} : openMap(this.area,at));
-    this.area.enemies.forEach(([k,x,y],i)=>{
-      const key=this.area.name+i;
-      if(!this.defeated.has(key)) this.mob(k,Math.floor(x)+.5,Math.floor(y)+.5).patrol=key;
+    this.area.pockets.forEach((group,index)=>{
+      let archers=0;
+      group.forEach(([k,x,y],i)=>{
+        const key=this.area.name+'-'+index+'-'+i;
+        if(this.defeated.has(key)) return;
+        const e=this.mob(k,x+.5,y+.5);
+        e.patrol=key;
+        e.group=index;
+        // Offset archer shots so a single sidestep won't evade both volleys.
+        if(k==='arch') e.d.wind+=.38*archers++;
+      });
     });
     this.links=Passages.filter(l=>l.area===this.area);
     for(const l of this.links) this.marker('crystals',l);
@@ -145,12 +153,23 @@ class CampaignWorld extends World {
     super.walk(e, dx, dy);
   }
 
+  wakeNear(e) {
+    // Shared hit handling also calls this for long-range and lethal hits.
+    e.awake=true;
+    if(e.group===undefined) return;
+    for(const ally of this.ents) if(ally.group===e.group) ally.awake=true;
+  }
+
   think(e, dt) {
     if (!e.awake && !e.d.urn) {
       // Attacking gives away your position just beyond the starting bow's range.
       const sight = this.mouse.l ? 10 : 8;
-      if (hyp(e.x-this.p.x,e.y-this.p.y) > sight || !this.sees(e,this.p)) return;
-      e.awake = true;
+      const distance=hyp(e.x-this.p.x,e.y-this.p.y);
+      if (distance > sight || !this.sees(e,this.p)) return;
+      // Let the player finish a fight unless they push into the next formation.
+      if (distance>4 && this.ents.some(o=>o.awake && o.group!==e.group &&
+          hyp(o.x-this.p.x,o.y-this.p.y)<sight)) return;
+      this.wakeNear(e);
     }
     super.think(e,dt);
   }
