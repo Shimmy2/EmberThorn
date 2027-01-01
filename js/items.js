@@ -116,8 +116,9 @@ const Pack = {
   ready(w) { return this.isWeapon(w) && !w.evo && w.lv >= MAX_LV && w.bag === 'war' && !!this.relicFor(w); },
   evolve(w) { if (!this.ready(w)) return false; const r = this.relicFor(w); w.evo = true; this.remove(r); return true; },
   refresh() { // works out what every weapon gains from its neighbours and sets
-    const war = this.war, seen = {}; this.sets = {}; for (const i of war) { const s = this.def(i).set; if (!seen[i.k]) { seen[i.k] = 1; this.sets[s] = (this.sets[s] || 0) + 1; } }
-    for (const w of this.items) if (this.isWeapon(w)) { const d = WEAPONS[w.k]; w.fx = {}; w.kin = 0; if (d.own) w.fx[d.own] = true; if (w.evo) { w.fx[RELICS[SETS[d.set].relic].aura] = true; if (d.e.own) w.fx[d.e.own] = true; } if (w.bag !== 'war') continue; if (this.has('fire', 4)) w.fx.burn = true; for (const o of war) if (o !== w && this.touch(w, o)) { if (RELICS[o.k]) w.fx[RELICS[o.k].aura] = true; else if (WEAPONS[o.k].set === d.set) w.kin++; } }
+    const war = this.war, seen = {}; this.sets = {}; for (const i of war) { if(this.def(i).directional) continue; const s = this.def(i).set; if (!seen[i.k]) { seen[i.k] = 1; this.sets[s] = (this.sets[s] || 0) + 1; } }
+    for (const w of this.items) if (this.isWeapon(w)) { const d = WEAPONS[w.k]; w.fx = {}; w.kin = 0; if (d.own) w.fx[d.own] = true; if (w.evo) { w.fx[RELICS[SETS[d.set].relic].aura] = true; if (d.e.own) w.fx[d.e.own] = true; } if (w.bag !== 'war') continue; if (this.has('fire', 4)) w.fx.burn = true; for (const o of war) if (o !== w && this.touch(w, o)) { if (RELICS[o.k]?.directional) continue; if (RELICS[o.k]) w.fx[RELICS[o.k].aura] = true; else if (WEAPONS[o.k].set === d.set) w.kin++; } }
+    if(campaignMode) RuneLinks.update();
     this.bonds = {}; for (const [n, a, fa, b, fb] of BONDS) { const A = this.find(a, 'war'), B = this.find(b, 'war'); if (A && B && this.touch(A, B)) { this.bonds[n] = true; A.fx[fa] = true; B.fx[fb] = true; } }
   },
   spec(it) { const d = WEAPONS[it.k], s = it.evo ? { ...d, ...d.e } : { ...d }; if (it.fx.reach) s.range *= 1.25; if (it.fx.pierce) s.pierce += 3; if (it.fx.multi) { s.n++; s.half = Math.min(3.1, s.half * 1.3); } return s; },

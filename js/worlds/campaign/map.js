@@ -58,10 +58,11 @@ const Highroad = {
   name:'The Crownspan',
   shrines:[{name:'Pilgrim’s Rest',x:5.5,y:48.5},{name:'Chain Tower',x:26.5,y:25.5}],
   chests:[
+    {id:'runeforge',x:4.5,y:46.5,tier:1,pool:['focusRune','twinRune','bendRune']},
     {id:'pilgrim',x:8.5,y:45.5,tier:1, pool:["bow","sword","mace","axe"]},
     {id:'balcony',x:14.5,y:34.5,tier:1, pool:["rune","feather","moon","bell"]},
     {id:'chain',x:29.5,y:27.5,tier:1, pool:["staff","axe","mace","bow"]},
-    {id:'sentry',x:40.5,y:10.5,tier:1, pool:["moon","bell","feather","rune"]},
+    {id:'sentry',x:40.5,y:10.5,tier:1, pool:['moon','bell','feather','rune','twinRune','bendRune']},
     {id:'crown',x:46.5,y:10.5,tier:2, pool:["bow","sword","staff","axe","mace"]},
   ],
   pockets: [
@@ -78,7 +79,7 @@ const Shore = {
   chests:[
     {id:'quay',x:29.5,y:37.5,tier:2, pool:["bow","sword","staff","mace"]},
     {id:'ferry',x:9.5,y:45.5,tier:2, pool:["axe","sword","bow","mace"]},
-    {id:'bells',x:6.5,y:30.5,tier:1, pool:["moon","bell","rune","feather"]},
+    {id:'bells',x:6.5,y:30.5,tier:1, pool:['moon','bell','rune','feather','focusRune','bendRune']},
     {id:'crypt',x:13.5,y:12.5,tier:4, pool:["staff","mace","axe","sword","bow"]},
     {id:'cloister',x:30.5,y:8.5,tier:1, pool:["rune","moon","bell","feather"]},
     {id:'reef',x:45.5,y:39.5,tier:3, pool:["staff","sword","bow","axe"]},

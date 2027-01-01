@@ -353,7 +353,7 @@ class World extends Phaser.Scene {
       s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; let dead = s.life <= 0; if (this.wallAt(s.x, s.y) && !s.boom) { dead = true; this.burst(s.x, s.y, 0xaaaabb, 2); }
       else if (s.foe) { if (hyp(s.x - p.x, s.y - p.y) < .42 && p.dead <= 0 && p.dashT <= 0) { dead = true; this.hurt(s.dmg, s.foe); } }
       else for (const e of this.ents.slice()) if (!s.done.has(e) && !e.rise && hyp(e.x - s.x, e.y - s.y) < s.r + e.d.r) { s.done.add(e); if (!s.ghost) this.hit(e, s.dmg, s.it, { kb: s.kb || 1, x: s.x - s.vx, y: s.y - s.vy, freeze: !s.burst && s.freeze }); const nx = s.bounce > 0 && !e.d.urn && this.near(s.x, s.y, 4, s.done); if (nx) { s.bounce--; s.a = Math.atan2(nx.y - s.y, nx.x - s.x); s.vx = Math.cos(s.a) * s.spd; s.vy = Math.sin(s.a) * s.spd; s.life = .5; s.s.setRotation(scrAng(s.a)); break; } if (s.pierce-- <= 0 && !e.d.urn) { dead = true; break; } }
-      if (dead) { const i = this.shots.indexOf(s); if (i < 0) continue; this.shots.splice(i, 1); this.recycle(s); if (s.burst) { this.ring(s.x, s.y, s.burst, 0x7fd8ff, .3); if (!s.ghost) this.area_(s.x, s.y, s.burst, s.dmg * .6, s.it, { col: 0xa8e6ff, kb: 0, freeze: s.freeze }); } } }
+      if (dead) { const i = this.shots.indexOf(s); if (i < 0) continue; this.shots.splice(i, 1); this.recycle(s); s.onImpact?.(); if (s.burst) { this.ring(s.x, s.y, s.burst, 0x7fd8ff, .3); if (!s.ghost) this.area_(s.x, s.y, s.burst, s.dmg * .6, s.it, { col: 0xa8e6ff, kb: 0, freeze: s.freeze }); } } }
     for (const l of this.lobs.slice()) if ((l.t += dt) >= l.T) { this.lobs.splice(this.lobs.indexOf(l), 1); l.s.destroy(); l.ghost ? this.asMate(l.land) : l.land(); }
   }
   unglow(l) { l.flame?.destroy(); const i = this.glows.indexOf(l); if (i >= 0) this.glows.splice(i, 1); }

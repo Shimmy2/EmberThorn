@@ -32,7 +32,7 @@ function boot(search, storage = new Map()) {
     vm.runInContext(read(file),ctx,{filename:file});
   }
   vm.runInContext('ART["p-fire"] = ART["p-soul"] = ART.bars = ART["p-arrow"] = ART["p-frost"] = {ox:.5,oy:.5,s:1}', ctx);
-  const api=vm.runInContext('({world,World,CampaignWorld,UI,Save,Meta,Pack,makeItem,Armory,Crossing,Highroad,Shore,Passages,Caches,Watches,CampaignWeapons,MAP_W,Sound})',ctx);
+  const api=vm.runInContext('({world,World,CampaignWorld,UI,Save,Meta,Pack,makeItem,Armory,Crossing,Highroad,Shore,Passages,Caches,Watches,RuneLinks,CampaignWeapons,MAP_W,Sound})',ctx);
   const {world:w,UI}=api;
   function drawable() {
     const obj = new Proxy({}, {get:(target,key)=>target[key] ?? (()=>obj)});
@@ -253,7 +253,7 @@ test('all outdoor encounters, passages and randomized caches are reachable',()=>
   const {world:w,Pack,Highroad,Shore,Passages,Watches,Caches,MAP_W,find}=boot('?world=2');
   startBridge(w,find,Pack);
   assert.equal(w.area,Highroad);
-  assert.equal(Caches.length,15);
+  assert.equal(Caches.length,16);
   for(const area of [Highroad,Shore]){
     w.travel(Watches.find(s=>s.area===area));
     for(const point of [...area.chests,...w.ents,...w.links,...area.shrines]){
@@ -273,7 +273,7 @@ test('one choice persists, leaving a chest does not reroll, travel preserves kil
   const {world:w,find,UI,Save,Pack,Passages,Highroad,Shore,Crossing}=boot('?world=2');
   startBridge(w,find,Pack);
   function use({x,y}){Object.assign(w.p,{x,y}); w.updatePrompt(true);}
-  const c=Highroad.chests[0];
+  const c=Highroad.chests.find(c=>c.id==='pilgrim');
   const options=w.run.rewards[c.id].join();
   use(c);
   assert.equal(UI.mode,'draft');
@@ -483,7 +483,7 @@ test('armoury requires manual equipment and persists pickup and passage separate
 test('campaign chests store duplicate weapons without upgrading or equipping them',()=>{
   const {world:w,Pack,Save,find,Highroad}=boot('?world=2');
   startBridge(w,find,Pack);
-  const c=Highroad.chests[0];
+  const c=Highroad.chests.find(c=>c.id==='pilgrim');
   w.run.rewards[c.id]=['sword','bow','axe'];
   Object.assign(w.p,c);
   w.updatePrompt(true);
@@ -503,7 +503,7 @@ test('full Stash keeps the chest available even when the Cube has room',()=>{
   const {world:w,Pack,makeItem,find,Highroad}=boot('?world=2');
   startBridge(w,find,Pack);
   for(let i=0;i<6;i++)assert.equal(Pack.add(makeItem('bow'),['stash']),'stash');
-  const c=Highroad.chests[0];
+  const c=Highroad.chests.find(c=>c.id==='pilgrim');
   Object.assign(w.p,c);
   w.updatePrompt(true);
   const choice=w.opts[0];
@@ -637,5 +637,80 @@ test('maces and bows hit one foe, swords, axes and staffs hit groups',()=>{
     for(let i=0;i<45;i++) w.fly(.01);
     assert.ok(a.hp<a.max,key);
     assert.equal(b.hp<b.max,['sword','axe','staff'].includes(key),key);
+  }
+});
+
+test('rune directions follow actual edges, rotation, stash and reload',()=>{
+  const {world:w,Pack,Save,Highroad,find,makeItem}=boot('?world=2');
+  startBridge(w,find,Pack);
+  const sword=Pack.slots.main;
+  const c=Highroad.chests.find(c=>c.id==='runeforge');
+  Object.assign(w.p,c);
+  w.updatePrompt(true);
+  assert.ok(w.claim(w.opts.find(o=>o.k==='bendRune')));
+  const r=Pack.find('bendRune','stash');
+  assert.equal(sword.runePower,0);
+  assert.ok(Pack.move(r,1,1,'war'));
+  const axe=makeItem('axe');
+  Pack.add(axe,['stash']);
+  Pack.move(axe,1,2,'war');
+  assert.equal(sword.runePower,.7);
+  assert.equal(axe.runePower,.7);
+  r.turn=1;Pack.refresh();
+  assert.equal(sword.runePower,.7);
+  assert.equal(axe.runePower,0);
+  assert.ok(Save.write());
+  assert.ok(Save.load());
+  const restored=Pack.find('bendRune');
+  assert.equal(restored.turn,1);
+  assert.equal(Pack.slots.main.runePower,.7);
+  assert.ok(Pack.send(restored,'stash'));
+  assert.equal(Pack.slots.main.runePower,0);
+});
+
+test('two linked swords trigger separate third-swing whirlwinds',()=>{
+  const {world:w,Pack,find,makeItem}=boot('?world=2');
+  startBridge(w,find,Pack);
+  const a=Pack.slots.main, b=makeItem('sword'), r=makeItem('twinRune');
+  Pack.add(r);Pack.add(b);
+  Pack.move(r,1,1);Pack.move(b,2,0);
+  assert.equal(a.runePower,.7);
+  assert.equal(b.runePower,.7);
+  w.p.aim=0;
+  const e=w.mob('brute',w.p.x-1.6,w.p.y);
+  w.fire(a);w.fire(b);w.fire(a);w.fire(b);
+  assert.equal(e.hp,e.max);
+  w.fire(a);
+  const hp=e.hp;
+  assert.ok(hp<e.max);
+  assert.equal(b.runeCount,2);
+  w.fire(b);
+  assert.ok(e.hp<hp);
+  Pack.send(r,'stash');
+  const end=e.hp;
+  w.fire(a);w.fire(a);w.fire(a);
+  assert.equal(e.hp,end);
+});
+
+test('Focus Rune triggers an area attack for every class, including delayed ranged impacts',()=>{
+  for(const key of ['bow','staff','axe','mace','sword']){
+    const {world:w,Pack,find,makeItem}=boot('?world=2');
+    startBridge(w,find,Pack);
+    Pack.reset();
+    const r=makeItem('focusRune'), it=makeItem(key);
+    Pack.add(r);Pack.add(it);
+    Pack.move(it,1,0);
+    assert.equal(it.runePower,1);
+    const x=w.p.x,y=w.p.y;
+    w.p.aim=0; w.cur=[x+2,y];
+    const victim=key==='bow'||key==='staff'?w.mob('brute',x+2,y+2.55):w.mob('brute',x-1.6,y);
+    if(key==='bow')w.mob('brute',x+2,y);
+    for(let i=0;i<3;i++){
+      assert.equal(victim.hp,victim.max,key);
+      w.fire(it);
+      for(let j=0;j<52;j++) w.fly(.01);
+      for(const task of w.late.splice(0)) task.f();
+    }
+    assert.ok(victim.hp<victim.max,key);
   }
 });

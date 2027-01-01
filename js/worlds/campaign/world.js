@@ -166,6 +166,27 @@ class CampaignWorld extends World {
     for(const ally of this.ents) if(ally.group===e.group) ally.awake=true;
   }
 
+  fire(it) {
+    const trigger=it.runePower && (it.runeCount=((it.runeCount||0)+1)%3)===0;
+    const damage=trigger ? Pack.dmg(it)*it.runePower : 0;
+    const firstShot=this.shots.length, firstLob=this.lobs.length;
+    super.fire(it);
+    if(!trigger) return;
+    if(it.k==='bow'){
+      // Bind the effect to this arrow, even if the Cube changes in flight.
+      const arrow=this.shots[firstShot];
+      if(arrow)arrow.onImpact=()=>RuneLinks.burst(this,it,arrow.x,arrow.y,damage);
+    } else if(it.k==='staff'){
+      const lob=this.lobs[firstLob];
+      if(!lob)return;
+      const land=lob.land;
+      lob.land=()=>{
+        land();
+        this.later(.18,()=>RuneLinks.burst(this,it,lob.x,lob.y,damage));
+      };
+    } else RuneLinks.burst(this,it,this.p.x,this.p.y,damage);
+  }
+
   hero(dt) {
     // Separate ready copies at the start of a volley. Never reset a running cooldown.
     if(this.mouse.l){
@@ -216,7 +237,8 @@ class CampaignWorld extends World {
     const chest = [...this.caches.keys()].find(near);
     let hint = r.shortcut ? 'Bridge open · Return to West Watch' :
       'Follow the candles north to the gallery';
-    if(this.area===Highroad) hint=p.x<24 ? 'East to the Crown Gate · Lift at Chain Tower' : 'Crown Gate →   ·   Lake lift below Chain Tower';
+    if(this.area===Highroad && !r.opened.includes('runeforge') && p.x<8) hint='Rune chest above Pilgrim’s Rest · F to open';
+    else if(this.area===Highroad) hint=p.x<24 ? 'East to the Crown Gate · Lift at Chain Tower' : 'Crown Gate →   ·   Lake lift below Chain Tower';
     else if(this.area===Shore) hint='Explore the drowned abbey · Return by the quay lift';
     else if (this.boss) hint = 'Doors sealed · Defeat the Bone Bishop';
     else if (!this.arenaCleared && Crossing.arena.doors.some(near)) hint = 'Boss arena · Entering seals both doors';
@@ -254,7 +276,7 @@ class CampaignWorld extends World {
         this.persist();
       }
     } else if (chest) {
-      hint = 'F · Open chest';
+      hint = chest.id==='runeforge' ? 'F · Choose a rune' : 'F · Open chest';
       if (use) {
         this.pending=chest;
         this.opts=r.rewards[chest.id].map(k=>({k,lv:WEAPONS[k] ? chest.tier : 1}));
@@ -371,6 +393,10 @@ class CampaignWorld extends World {
 }
 
 const CampaignUI = {
+  resume(){
+    $('#toasts').hidden=false;
+    BaseUI.resume.call(this);
+  },
   refresh(){
     BaseUI.refresh.call(this);
     const counts=new Map();
@@ -386,7 +412,7 @@ const CampaignUI = {
   pack(open){
     $('#toasts').hidden=open;
     BaseUI.pack.call(this,open);
-    if(!open && this.w.area===Armory){
+    if(!open){
       this.w.persist();
       this.w.updatePrompt();
     }
@@ -395,11 +421,12 @@ const CampaignUI = {
     const w=this.w;
     $('#banner').classList.remove('on');
     this.first=false;
+    $('#toasts').hidden=true;
     this.mode='draft';
     w.paused=true;
     w.keys={};
     w.mouse.l=false;
-    $('#dt').textContent=w.pending.boss?'Spoils of the Bishop':'Choose one treasure';
+    $('#dt').textContent=w.pending.id==='runeforge'?'Choose a rune':w.pending.boss?'Spoils of the Bishop':'Choose one treasure';
     $('#ds').textContent='Choose one for your Stash · 1, 2 or 3';
     const box=$('#opts');
     box.innerHTML='';
