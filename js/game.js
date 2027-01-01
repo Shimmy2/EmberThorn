@@ -9,6 +9,7 @@ const hex = k => parseInt(GLOW[k].slice(1), 16);
 // reach: how close it must be to attack, wind: warning before the hit, rest: pause after it
 // From the second floor on, each room adds this much on top of the steady growth; champions is how many per floor lead a normal room
 const LATE = { hp: .12, dmg: .12, haste: .1, champions: [0, 1, 2] };
+const LEECH = 3; // most health a second that hits can give back, all weapons together
 const HEARTS = .25; // chance that a heart drops once a room is cleared; nothing else drops hearts
 const MOBS = {
   skel: { n: 'Skeleton', hp: 46, dmg: 11, spd: 2.5, r: .3, s: .62, xp: 1, reach: .95, wind: .4, rest: .8, foot: 64 },
@@ -79,7 +80,7 @@ class World extends Phaser.Scene {
   glow(x, y, r, life, fx, fy) { const [px, py] = iso(x, y), l = { px, py, r, r0: r, life, max: life, ph: Math.random() * 9 }; if (fx !== undefined) { l.flame = this.spr('flame', fx, fy - 2, .8).setDepth(fy + 1); l.fs = l.flame.scaleX; } this.glows.push(l); return l; }
   flashLight(x, y, r, c, life = .35) { const l = this.glow(x, y, r, life); this.add_(life, (g, k) => { g.fillStyle(hex(c), .16 * (1 - k)); g.fillEllipse(l.px, l.py, r * 1.3, r * .65, 28); }, true); }
   makeHero(p, at) {
-    Object.assign(p, { door: -1, floats: [], revive: 0, x: at.x, y: at.y, aim: -2.2, kx: 0, ky: 0, r: .28, dashCd: 0, dashT: 0, inv: 1, guard: 0, blockCd: 0, holyCd: 0, walk: 0, swing: 0, dead: 0, flash: 0, weapK: null, tint: 0xffffff, behind: undefined, side: 1 }); const W = s => this.spr(s);
+    Object.assign(p, { door: -1, floats: [], revive: 0, x: at.x, y: at.y, aim: -2.2, kx: 0, ky: 0, r: .28, dashCd: 0, dashT: 0, inv: 1, guard: 0, blockCd: 0, holyCd: 0, drink: LEECH, walk: 0, swing: 0, dead: 0, flash: 0, weapK: null, tint: 0xffffff, behind: undefined, side: 1 }); const W = s => this.spr(s);
     p.sh = this.add.image(0, 20, 'shadow'); p.legL = W('h-legL'); p.legR = W('h-legR'); p.cape = W('h-cape' + (p.mate ? 2 : '')); p.front = W('h-front' + (p.mate ? 2 : '')); p.back = W('h-back' + (p.mate ? 2 : '')); p.weap = this.add.image(0, 0, 'i-sword');
     p.body = this.add.container(0, 0, [p.cape, p.legL, p.legR, p.front, p.back]).setScale(.62); p.s = this.add.container(0, 0, [p.sh, p.body, p.weap]); p.light = this.glow(p.x, p.y, p.mate ? 380 : 540);
   }
@@ -154,7 +155,7 @@ class World extends Phaser.Scene {
     const push = (o.kb ?? 1) * (fx.push ? 2 : 1) * (e.d.boss ? 0 : e.d.r > .5 ? .25 : 1); if (push) { const ox = o.x ?? p.x, oy = o.y ?? p.y, d = hyp(e.x - ox, e.y - oy) || 1; px = (e.x - ox) / d * push; py = (e.y - oy) / d * push; if (!far) { e.kx = clamp(e.kx + px, -9, 9); e.ky = clamp(e.ky + py, -9, 9); if (push >= 3 && e.state === 'wind' && e.d.r < .5) { e.state = 'rest'; e.t = .35; } } }
     if (fx.burn) send.burn = amt * .16; if (fx.poison || (Pack.has('venom', 2) && Math.random() < .3)) send.psn = amt * .09 * (Pack.has('venom', 3) ? 2 : 1); if (fx.slow || (Pack.has('ice', 2) && Math.random() < .25)) send.slow = 1;
     if (far) Net.hit(e, amt, px, py, send); else { if (send.burn) { e.burn = 3; e.burnD = Math.max(e.burnD, send.burn); } if (send.psn) { e.psn = 4; e.psnD = Math.min(e.psnD + send.psn, amt * 2); } if (send.slow) e.slow = 2; if (o.freeze) this.freeze(e, o.freeze); }
-    if (!o.thorn && !e.d.urn && Pack.has('thorn', 3) && Math.random() < .12) this.spike(e.x, e.y, 10 + this.run.depth * 4, null); const heal = (fx.leech ? .015 : 0) + (Pack.has('soul', 2) ? .006 : 0) + (o.leech || 0); if (heal && p.dead <= 0 && !e.d.urn) p.hp = Math.min(this.maxHp, p.hp + Math.min(amt * heal, 2));
+    if (!o.thorn && !e.d.urn && Pack.has('thorn', 3) && Math.random() < .12) this.spike(e.x, e.y, 10 + this.run.depth * 4, null); const heal = (fx.leech ? .015 : 0) + (Pack.has('soul', 2) ? .006 : 0) + (o.leech || 0); if (heal && p.dead <= 0 && !e.d.urn && p.hp < this.maxHp) { const got = Math.min(amt * heal, 2, p.drink, this.maxHp - p.hp); p.hp += got; p.drink -= got; }
     this.burst(e.x, e.y, e.d.r > .5 || e.k === 'imp' ? 0xff8a3a : e.k === 'urn' ? 0xb98a5a : 0xe2d8b8, crit ? 5 : 2); Sound.play('hit'); if (e.hp <= 0) this.kill(e, it);
   }
   dot(e, amt) { e.hp -= amt; if (e.hp <= 0) this.kill(e, null); }
@@ -276,7 +277,7 @@ class World extends Phaser.Scene {
   warnAll(x, y, r, life, e, c) { this.warn(x, y, r, life, e, hex(c)); Net.ev('w', e.id, r2(x), r2(y), r, r2(life), COLORS.indexOf(c)); }
 
   hero(dt) {
-    const p = this.p, k = this.keys; for (const t of ['dashCd', 'dashT', 'inv', 'guard', 'blockCd', 'holyCd', 'flash', 'swing']) p[t] = Math.max(0, p[t] - dt); p.mana = Math.min(PLAYER.mana, p.mana + PLAYER.regen * dt); if (Pack.has('holy', 4)) p.hp = Math.min(this.maxHp, p.hp + 2 * dt); p.hp = Math.min(p.hp, this.maxHp);
+    const p = this.p, k = this.keys; for (const t of ['dashCd', 'dashT', 'inv', 'guard', 'blockCd', 'holyCd', 'flash', 'swing']) p[t] = Math.max(0, p[t] - dt); p.drink = Math.min(LEECH, p.drink + LEECH * dt); p.mana = Math.min(PLAYER.mana, p.mana + PLAYER.regen * dt); if (Pack.has('holy', 4)) p.hp = Math.min(this.maxHp, p.hp + 2 * dt); p.hp = Math.min(p.hp, this.maxHp);
     const [cx, cy] = this.cur; p.aim = Math.atan2(cy - p.y, cx - p.x); if (this.busy) this.castQ = null; let sx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), sy = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0), mx = 0, my = 0;
     if (sx || sy) { mx = sx + sy * 1.25; my = sy * 1.25 - sx; const l = hyp(mx, my); mx /= l; my /= l; if (!sx) { mx *= 1.2; my *= 1.2; } } if (this.botMove) [mx, my] = this.botMove;
     if (k.Space && p.dashCd <= 0) { p.dashCd = PLAYER.dash; p.dashT = .17; p.inv = Math.max(p.inv, .28); const a = mx || my ? Math.atan2(my, mx) : p.aim; p.dx = Math.cos(a) * 15; p.dy = Math.sin(a) * 15; Sound.play('dash'); this.burst(p.x, p.y, 0x8f8aa0, 8, 4); }

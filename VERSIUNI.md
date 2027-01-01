@@ -4,6 +4,9 @@ Fiecare versiune pusă online primește un număr, iar pe GitHub are un commit c
 
 Cum crește numărul: o schimbare mică mărește ultima cifră (v0.1.2, v0.1.3). Una mare, cum ar fi niveluri sau sisteme noi, trece la v0.2.
 
+## v0.1.7 (1 ianuarie 2027)
+- Vindecarea din lovituri (lifesteal) dă cel mult 3 viață pe secundă, cu toate armele la un loc. Înainte nu avea limită.
+
 ## v0.1.6 (1 ianuarie 2027)
 - Inimile pică doar după ce termini o cameră, cu șansa de 1 din 4. Monștrii și urnele nu mai lasă inimi.
 
