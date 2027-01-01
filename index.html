@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emberthorn</title>
+<meta name="claude:search" content="Emberthorn, a playable 2D dark fantasy action game in the browser, seen from above at an angle like Diablo or Torchlight. A roguelite: clear rooms on three floors, choose one of three doors each time, beat a boss on each floor. Weapons attack by themselves towards the mouse, as in Vampire Survivors. Arranging them in a grid inventory gives set bonuses, bonds between neighbours, and evolutions. Played with mouse and keyboard.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="game"></div><canvas id="dark"></canvas><div id="vig"></div>
+
+<div id="hud">
+  <div id="top"><div id="place"></div><div id="goal"></div><div id="pips"></div><div id="setbar"></div></div>
+  <div id="boss" hidden><div></div><div class="bar"><i></i></div></div>
+  <div id="banner"></div><div id="net" hidden></div><div id="died" hidden>You fell</div>
+  <div id="bottom">
+    <div class="orb" id="hp"><i></i><b></b></div>
+    <div id="mid"><div id="hotbar"></div><div id="dash"><i></i><span>Space: dash</span></div></div>
+    <button id="openpack" class="btn">Pack <kbd>I</kbd></button>
+    <div class="orb" id="mana"><i></i><b></b></div>
+  </div>
+</div>
+<div id="fade"></div>
+
+<div class="screen" id="title"><div class="inner">
+  <h1>Emberthorn</h1>
+  <svg class="vine" aria-hidden="true" viewBox="0 0 600 90"><defs><radialGradient id="emb"><stop offset="0" stop-color="#fff0a0"/><stop offset=".5" stop-color="#ff8a2a"/><stop offset="1" stop-color="#c23a08"/></radialGradient></defs><g fill="none" stroke-linecap="round"><path d="M10 60 C70 10 110 80 170 44 C210 20 250 30 300 56 C350 30 390 20 430 44 C490 80 530 10 590 60" stroke="#1c0d07" stroke-width="15"/><path d="M10 60 C70 10 110 80 170 44 C210 20 250 30 300 56 C350 30 390 20 430 44 C490 80 530 10 590 60" stroke="#7a4428" stroke-width="9"/><path d="M10 60 C70 10 110 80 170 44 C210 20 250 30 300 56 C350 30 390 20 430 44 C490 80 530 10 590 60" stroke="#c8905e" stroke-width="2"/></g><path d="M44 34 L30 8 L62 32 Z M104 56 L112 86 L126 58 Z M172 40 L180 10 L194 34 Z M236 30 L252 56 L262 38 Z M556 34 L570 8 L538 32 Z M496 56 L488 86 L474 58 Z M428 40 L420 10 L406 34 Z M364 30 L348 56 L338 38 Z" fill="#a06a42" stroke="#1c0d07" stroke-width="3" stroke-linejoin="round"/><path d="M300 30 C322 52 318 74 300 84 C282 74 278 52 300 30 Z" fill="url(#emb)" stroke="#5a1804" stroke-width="3"/><circle cx="140" cy="56" r="7" fill="url(#emb)"/><circle cx="460" cy="56" r="7" fill="url(#emb)"/></svg>
+  <p>Three floors, a new path every time. Arrange your Warpack, choose your doors, and bring down Ashmaw.</p>
+  <dl><dt>WASD</dt><dd>Move</dd><dt>Mouse</dt><dd>Aim. Every weapon in your Warpack attacks that way by itself</dd><dt>Left, right click, Q, E</dt><dd>Cast the spells of four weapons</dd><dt>Space</dt><dd>Dash through danger</dd><dt>I</dt><dd>Open your Warpack and Stash</dd><dt>Esc, M</dt><dd>Pause, sound</dd></dl>
+  <div class="row"><button id="play" class="btn hot big" disabled>Loading</button><button id="together" class="btn big">Play together</button><button id="hearthB" class="btn big">The Hearth, <span class="embers">0</span> embers</button></div>
+</div></div>
+
+<div class="screen" id="lobby" hidden><div class="inner"><h2>Play together</h2><p id="lt" aria-live="polite"></p><div class="row" id="lb"></div><div class="row"><button id="lback" class="btn">Back</button></div></div></div>
+<div class="screen" id="pause" hidden><div class="inner"><h2>Paused</h2><div class="row"><button id="resume" class="btn hot big">Continue</button><button id="restart" class="btn big">Start over</button></div></div></div>
+<div class="screen" id="end" hidden><div class="inner"><h1 id="endt"></h1><p id="stats"></p><div class="row"><button id="again" class="btn hot big">New run</button><button id="hearth2" class="btn big">The Hearth, <span class="embers">0</span> embers</button></div></div></div>
+<div class="screen" id="hearth" hidden><div class="inner wide"><h2>The Hearth</h2><p>Embers stay with you between runs. You have <b class="embers">0</b>.</p><div id="ups"></div><button id="hback" class="btn big">Back</button></div></div>
+<div class="screen" id="draft" hidden><div class="inner wide"><h2 id="dt"></h2><p id="ds"></p><div id="opts"></div><div class="row"><button id="reroll" class="btn"></button><button id="dpack" class="btn">Open your pack <kbd>I</kbd></button><button id="skip" class="btn">Take 5 embers instead</button></div></div></div>
+
+<div class="screen" id="pack" hidden><div class="panel">
+  <div class="col">
+    <h2>Warpack</h2>
+    <div class="bag" id="war"><div class="cells"></div><div class="ghost" hidden></div><div class="placed"></div></div>
+    <h2>Stash <span class="mu">items here rest</span></h2>
+    <div class="bag" id="stash"><div class="cells"></div><div class="ghost" hidden></div><div class="placed"></div></div>
+  </div>
+  <div class="col">
+    <div id="detail"></div>
+    <div id="slots"></div>
+    <div id="tabs"><button data-t="sets">Sets</button><button data-t="bonds">Bonds</button><button data-t="evo">Evolutions</button></div>
+    <div id="list"></div>
+  </div>
+  <button id="close" class="btn">Close <kbd>I</kbd></button>
+</div></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script src="lib/phaser.min.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/art.js"></script>
+<script src="js/items.js"></script>
+<script src="js/map.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+<script src="js/net.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
