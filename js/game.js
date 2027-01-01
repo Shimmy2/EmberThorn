@@ -39,7 +39,7 @@ class World extends Phaser.Scene {
 
   // ---- runs and rooms
   get maxHp() { return PLAYER.hp + 15 * Meta.rank('vigor') + this.run.hp + (Pack.has('holy', 2) ? 40 : 0); }
-  newRun(info) { Pack.reset(); this.run = { floor: 0, room: 0, depth: -1, type: pickFrom(Object.keys(SETS)), hp: 0, rerolls: Meta.rank('fate'), kills: 0, time: 0, embers: 0, li: -1, rn: 0, id: Math.random() * 1e9 | 0 }; if (info) Object.assign(this.run, info); this.p = { hp: 1, mana: PLAYER.mana }; this.p.hp = this.maxHp; this.won = false; this.enter(this.run.type, !!info); }
+  newRun(info) { Pack.reset(); this.run = { floor: 0, room: 0, depth: -1, type: pickFrom(Object.keys(SETS)), hp: 0, rerolls: Meta.rank('fate'), kills: 0, time: 0, embers: 0, li: -1, rn: 0, id: Math.random() * 1e9 | 0, coop: Net.on }; if (info) Object.assign(this.run, info); this.p = { hp: 1, mana: PLAYER.mana }; this.p.hp = this.maxHp; this.won = false; this.enter(this.run.type, !!info); }
   enter(type, told) { // told: the host has already decided everything about this room
     const r = this.run; r.final = type === 'boss' && r.floor === FLOORS.length - 1;
     if (!told) { if (r.type === 'boss') { r.floor++; r.room = 0; } r.type = type; r.room++; r.depth++; r.final = type === 'boss' && r.floor === FLOORS.length - 1; r.next = r.final ? ['none'] : rollDoors(type === 'boss' ? { ...r, room: 0 } : r); r.rn++; r.seed = 1 + Math.floor(Math.random() * 2e9); const was = r.li; do r.li = Math.random() * LAYOUTS.length | 0; while (r.li === was); }
@@ -57,9 +57,10 @@ class World extends Phaser.Scene {
     m.urns.forEach(u => this.mob('urn', u.x, u.y));
     if (Net.guest) { if (type === 'boss') this.later(.4, () => Sound.play('roar')); }
     else if (type === 'boss') { this.boss = this.mob(F.boss, m.ox + 7.5, m.oy + 6); this.boss.state = 'rest'; this.boss.t = 1.8; this.boss.awake = true; this.later(.4, () => Sound.play('roar')); }
-    else { const all = rollMobs(r), part = Math.ceil(all.length / (all.length > 11 ? 3 : 2)); this.spawn(all.slice(0, part), false); for (let i = part; i < all.length; i += part) this.waves.push(all.slice(i, i + part)); const lead = e => { if (!e) return; e.hp = e.max = e.max * 1.5; e.champ = true; e.in.setScale(e.sc *= 1.18); }; if (type === 'elite') lead(this.spawn(['brute'], false)[0] || this.ents.find(o => !o.d.urn)); for (let i = 0; i < LATE.champions[r.floor]; i++) lead(this.ents.find(o => !o.d.urn && !o.champ)); }
-    UI.room(r, m);
+    else { const all = rollMobs(r), part = Math.ceil(all.length / (all.length > 11 ? 3 : 2)); this.spawn(all.slice(0, part), false); for (let i = part; i < all.length; i += part) this.waves.push(all.slice(i, i + part)); const lead = e => this.champion(e); if (type === 'elite') lead(this.spawn(['brute'], false)[0] || this.ents.find(o => !o.d.urn)); for (let i = 0; i < LATE.champions[r.floor]; i++) lead(this.ents.find(o => !o.d.urn && !o.champ)); }
+    UI.room(r, m); Save.write();
   }
+  champion(e) { if (!e) return; e.hp = e.max = e.max * 1.5; e.champ = true; e.in.setScale(e.sc *= 1.18); }
   bake(m) { // the whole floor becomes one picture, so a big room costs the same as a single sprite
     const { g, ox, oy, w, h, F } = m, S = 1.25, x0 = (ox - oy - h - 2) * 48, y0 = (ox + oy - 2) * 24, W = (w + h + 4) * 48, Hh = (w + h + 4) * 24, c = document.createElement('canvas'); c.width = W * S; c.height = Hh * S; const q = c.getContext('2d'); q.scale(S, S); q.translate(-x0, -y0);
     const src = k => this.textures.get(k).getSourceImage(), tc = '#' + F.tint.toString(16).padStart(6, '0'), tinted = {}; const tint = k => { if (tinted[k]) return tinted[k]; const i = src(k), d = document.createElement('canvas'); d.width = i.width; d.height = i.height; const e = d.getContext('2d'); e.drawImage(i, 0, 0); e.globalCompositeOperation = 'multiply'; e.fillStyle = tc; e.fillRect(0, 0, d.width, d.height); e.globalCompositeOperation = 'destination-in'; e.drawImage(i, 0, 0); return tinted[k] = d; };
@@ -93,9 +94,10 @@ class World extends Phaser.Scene {
   place(e, up = 0) { const [px, py] = iso(e.x, e.y); e.px = px; e.py = py; e.s.setPosition(px, py - up).setDepth(py); }
   clearRoom() {
     if (this.cleared) return; this.cleared = true; const r = this.run, p = this.p; if (Net.on && p.dead > 0) this.rise(.4); const pay = 3 + r.floor * 2 + (r.type === 'elite' ? 6 : 0) + (r.type === 'boss' ? 20 : 0); r.embers += pay; Meta.earn(pay); this.shots = this.shots.filter(s => !s.foe || void this.recycle(s)); p.hp = Math.min(this.maxHp, p.hp + 6 * Meta.rank('mend') + (r.type === 'boss' ? 999 : 0)); Sound.play('holy'); UI.cleared(pay);
-    if (r.final) { this.won = true; Meta.d.wins++; Meta.save(); return this.later(2.2, () => UI.end(true)); }
-    const c = this.map.chest, near = hyp(c.x - p.x, c.y - p.y) < 1 ? { x: c.x + 1, y: c.y } : c, at = this.blocked(near.x, near.y, .3) ? c : near; const [px, py] = iso(at.x, at.y); this.chest = { ...at, px, py, s: this.spr('chest', px, py, .72).setDepth(py) }; this.glow(at.x, at.y, 170); this.burst(at.x, at.y, 0xffd070, 16); this.opts = this.rewards();
+    if (r.final) { this.won = true; if (!r.coop) Save.clear(); Meta.d.wins++; Meta.save(); return this.later(2.2, () => UI.end(true)); }
+    const c = this.map.chest, near = hyp(c.x - p.x, c.y - p.y) < 1 ? { x: c.x + 1, y: c.y } : c, at = this.blocked(near.x, near.y, .3) ? c : near; this.placeChest(at); this.burst(at.x, at.y, 0xffd070, 16); this.opts = this.rewards(); Save.write();
   }
+  placeChest({ x, y }) { const [px, py] = iso(x, y); this.chest = { x, y, px, py, s: this.spr('chest', px, py, .72).setDepth(py) }; this.glow(x, y, 170); }
   rise(f) { const p = this.p; p.dead = 0; p.hp = this.maxHp * f; p.inv = 2; p.revive = 0; $('#died').hidden = true; this.ring(p.x, p.y, 2.5, 0xffd968, .6); this.burst(p.x, p.y, 0xffe9a0, 20); Sound.play('holy'); }
   rewards() { // what the chest offers, depending on the door you took
     const r = this.run, lv = 1 + r.floor + Meta.rank('forge'), type = r.type, out = [], W = (k, l) => { const own = Pack.find(k); out.push(own && (own.evo || own.lv >= MAX_LV) ? { k: SETS[WEAPONS[k].set].relic } : { k, lv: l, own }); }, shuffle = a => a.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(v => v[1]), uniq = a => a.filter((o, i) => a.findIndex(q => q.k === o.k) === i);
@@ -111,8 +113,8 @@ class World extends Phaser.Scene {
     Pack.refresh(); Sound.play(o.act === 'anvil' || o.own ? 'level' : 'pick'); this.openDoors(); return true;
   }
   skip() { Meta.earn(5); this.run.embers += 5; this.openDoors(); }
-  openDoors() { const c = this.chest; if (c) { c.done = true; c.s.setTexture('chest-open').setOrigin(ART['chest-open'].ox, ART['chest-open'].oy); } if (this.doorsOpen) return; this.doorsOpen = true; Sound.play('gate');
-    if (this.run.type === 'elite') this.drop(pickFrom(Object.keys(RELICS)), this.p.x, this.p.y);
+  openDoors(again) { const c = this.chest; if (c) { c.done = true; c.s.setTexture('chest-open').setOrigin(ART['chest-open'].ox, ART['chest-open'].oy); } if (this.doorsOpen) return; this.doorsOpen = true; Sound.play('gate');
+    if (this.run.type === 'elite' && !again) this.drop(pickFrom(Object.keys(RELICS)), this.p.x, this.p.y);
     for (const d of this.map.doors) { d.s.setVisible(true); this.tweens.add({ targets: d.b, alpha: 0, y: d.b.y - 50, duration: 700 }); this.glow(d.fx, d.fy, 210); this.glow(d.fx, d.fy, 230).py -= 190; const [x, y] = [d.px + (d.side === 'L' ? -24 : 24), d.py - 136]; d.lab = this.add.text(x, y, d.I.n + '\n', this.textStyle).setOrigin(.5, 1).setDepth(7e5).setScale(.8); this.add.text(x, y - 2, d.I.d, { ...this.textStyle, fontFamily: 'Alegreya Sans, sans-serif', fontSize: '20px', strokeThickness: 5, color: '#e6dcc4' }).setOrigin(.5, 1).setDepth(7e5).setScale(.85); const ic = d.I.icon ? this.spr('i-' + d.I.icon, x - d.side.length * 0, y - 74, .36) : this.spr('heart', x, y - 74, 1); if (d.I.icon) ic.setOrigin(.5); ic.setDepth(7e5); } }
 
   // ---- movement

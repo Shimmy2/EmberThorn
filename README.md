@@ -7,6 +7,9 @@ Un run are trei etaje, fiecare cu cinci camere și un boss. După fiecare camer�
 Armele din Warpack atacă singure spre mouse, fiecare cu range-ul ei. Ce pui în Stash se odihnește.
 Când mori, runul se termină, dar jarul (embers) rămâne și cumperi cu el îmbunătățiri la The Hearth. Progresul acesta se păstrează în browserul tău.
 
+## Salvare
+Esc, apoi Save game. Jocul se salvează și singur. La pornire alegi Continue. Salvarea stă în browserul tău, deci nu trece pe alt calculator, iar cea de la link e separată de cea din folder. Când mori, runul salvat dispare. Runurile în doi nu se salvează.
+
 ## În doi
 Co-op merge pe pagina online, nu din folder. Amândoi apăsați Play together, unul pornește jocul, celălalt intră.
 Fiecare are Warpack-ul și recompensele lui. Mergeți mai departe când stați amândoi la aceeași ușă. Dacă unul cade, celălalt îl ridică stând lângă el. În doi jocul nu se oprește când deschizi Warpack-ul.
@@ -20,7 +23,7 @@ Fiecare are Warpack-ul și recompensele lui. Mergeți mai departe când stați a
 - `js/items.js`: arme, relicve, seturi (`SETS`), bonusuri de vecinătate (`BONDS`), îmbunătățiri (`UPGRADES`)
 - `js/map.js`: etaje, forma camerelor (`LAYOUTS`), uși, câți mobi apar
 - `js/game.js`: luptă, mobi (`MOBS`), erou (`PLAYER`), boși
-- `js/net.js`: co-op
+- `js/net.js`: co-op, `js/save.js`: salvarea
 - `js/art.js` și `js/icons.js`: grafica, desenată vectorial
 - `js/audio.js`: sunetele, `js/ui.js` și `style.css`: interfața
 

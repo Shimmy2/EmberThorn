@@ -1,6 +1,12 @@
 # Versiuni
 
-Fiecare versiune pusă online primește un număr, iar pe GitHub are un commit cu numărul în titlu (de exemplu „Emberthorn v0.1.1”). Cea mai nouă e sus.
+Fiecare versiune pusă online primește un număr, iar pe GitHub are un commit cu numărul în titlu (de exemplu „Emberthorn v0.1.2”). Cea mai nouă e sus.
+
+Cum crește numărul: o schimbare mică mărește ultima cifră (v0.1.2, v0.1.3). Una mare, cum ar fi niveluri sau sisteme noi, trece la v0.2.
+
+## v0.1.2 (1 ianuarie 2027)
+- Buton „Save game” în pauză (Esc) și „Continue” pe ecranul de titlu.
+- Jocul se salvează și singur, în fiecare cameră și când îl închizi. Runurile în doi nu se salvează.
 
 ## v0.1.1 (1 ianuarie 2027)
 Prima versiune păstrată pe GitHub.

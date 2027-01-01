@@ -52,3 +52,4 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 20px; text-align: 
 #net { position: absolute; left: 50%; top: 92px; transform: translateX(-50%); padding: 6px 16px; background: rgba(8, 20, 15, .92); border: 2px solid #1fb87a; font-size: 20px; }
 #died.two { font-size: 30px; }
 @media (max-height: 660px) { #title h1 { font-size: 52px; margin: 0; } #title .vine { width: 380px; } #title p { margin: 6px auto; } #title .btn.big { padding: 9px 16px; font-size: 17px; } }
+#contt { color: #ffc873; font-weight: 700; margin: 4px 0 14px; } #savet { min-height: 1.5em; margin-top: 18px; }
