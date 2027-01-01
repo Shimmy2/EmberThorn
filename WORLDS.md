@@ -18,7 +18,7 @@ Each weapon in the Cube has its own icon above the dash bar. Color rises from th
 
 ## Directional runes
 
-Open the rune chest just above Pilgrim’s Rest. Press I and drag the rune into the Cube. Select Rotate to turn it clockwise. An arrow must touch the edge of a weapon. Linked items glow green when selected. The Focus Rune points one way and adds 100% weapon damage. Twin and Corner Runes point two ways and add 70% per linked weapon. Both sides of a two-sided rune grant charges at the same time. Each weapon holds up to two charges from distinct rune items. Each attack spends one, strongest first. Breaking a link clears only that rune’s charge. Two diamonds on a weapon show both charge slots.
+Open the rune chest just above Pilgrim’s Rest. Press I and drag the rune into the Cube. Select Rotate to turn it clockwise. An arrow must touch the edge of a weapon. Linked items glow green when selected. The Focus Rune points one way and adds 100% weapon damage. Twin and Corner Runes point two ways and add 70% per linked weapon. Both sides of a two-sided rune grant charges at the same time. Each linked rune adds one charge slot to the weapon, including identical copies. Each attack spends one, strongest first. Breaking a link clears only that rune’s charge. Each diamond represents one slot.
 
 Every six seconds a rune charges each linked weapon and begins filling again. Each weapon spends its own charge on its next attack. Press C to see the rune fill. A hollow diamond means linked, and a glowing diamond means charged. The attack triggers Whirlwind for swords, Cyclone for axes, Shockwave for maces, an explosive arrow for bows or a delayed aftershock for staffs. These effects require no spell key. Rune orientation and progress are saved.
 

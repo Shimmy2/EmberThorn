@@ -82,7 +82,6 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 20px; text-align: 
   box-shadow: inset 0 -3px var(--charge);
 }
 .cube-meter.charged, .cube-meter.passive { border-color: var(--charge); }
-.cube-meter.double-link::before, .cube-meter.linked-weapon::after { z-index: 1; content: ''; position: absolute; width: 6px; height: 6px; top: 3px; right: 3px; background: #77f9d1; transform: rotate(45deg); box-shadow: 0 0 4px #041e18; }
 @media (max-width: 1120px) {
   #cube-monitor { top: 18px; bottom: auto; right: 16px; }
   #cube-preview { --cell: clamp(21px,3vw,32px); }
@@ -95,6 +94,15 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 20px; text-align: 
   box-shadow: inset 0 0 9px var(--charge,var(--c)), 0 0 7px var(--charge,var(--c));
 }
 
-.cube-meter.double-link::before { right: 14px; }
-.cube-meter.double-link::before, .cube-meter.linked-weapon::after { background: #10292a; border: 1px solid #77f9d1; }
-.cube-meter.double-primed::before, .cube-meter.linked-weapon.rune-primed::after { background: #95ffe5; border-color: white; box-shadow: 0 0 7px 2px #43ffcc; }
+
+.charge-diamonds {
+  position:absolute; inset:3px 3px auto; display:flex; flex-wrap:wrap;
+  gap:4px; justify-content:flex-end; pointer-events:none;
+}
+.charge-diamond {
+  width:6px; height:6px; background:#10292a; border:1px solid #77f9d1;
+  transform:rotate(45deg); box-shadow:0 0 3px #041e18;
+}
+.charge-diamond.lit { background:#95ffe5; border-color:white; box-shadow:0 0 5px 1px #43ffcc; }
+#cube-preview .charge-diamonds { inset:2px 2px auto; gap:3px; }
+#cube-preview .charge-diamond { width:5px; height:5px; }

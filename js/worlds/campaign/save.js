@@ -40,8 +40,7 @@ const CampaignSave = {
       if(!Pack.isWeapon(it))return;
       const saved=data.pack[i];
       if(Array.isArray(saved.sources)){
-        it.chargedRunes=it.linkedRunes.filter(r=>saved.sources.includes(Pack.items.indexOf(r)))
-          .slice(0,RuneLinks.capacity);
+        it.chargedRunes=it.linkedRunes.filter(r=>saved.sources.includes(Pack.items.indexOf(r)));
       } else if(saved.storedPower){
         // Old saves held a single power value without the source identity.
         const match=it.linkedRunes.find(r=>RuneLinks.shapes[r.k].power===saved.storedPower);

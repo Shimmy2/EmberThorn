@@ -44,15 +44,23 @@ const CubeHUD = {
     if(timed){
       const fill=el('i','charged-icon',icon);
       box.append(fill);
-      if(it.runePower)box.classList.add('linked-weapon');
-      if(it.linkedRunes?.length>1)box.classList.add('double-link');
+      const diamonds=[];
+      if(it.linkedRunes?.length){
+        const row=el('span','charge-diamonds');
+        for(const rune of it.linkedRunes){
+          const diamond=el('span','charge-diamond');
+          row.append(diamond);
+          diamonds.push(diamond);
+        }
+        box.append(row);
+      }
       if(d.directional){
         const rotation='rotate('+(it.turn||0)*90+'deg)';
         box.querySelector('svg').style.transform=rotation;
         fill.querySelector('svg').style.transform=rotation;
         box.classList.add('rune-meter');
       }
-      this.meters.push({it,box,fill,inGrid,rune:!!d.directional,last:-1});
+      this.meters.push({it,box,fill,diamonds,inGrid,rune:!!d.directional,last:-1});
     }
     parent.append(box);
   },
@@ -77,8 +85,7 @@ const CubeHUD = {
       const charges=it.chargedRunes?.length || 0;
       if(meter.charges!==charges){
         meter.charges=charges;
-        box.classList.toggle('rune-primed',charges>0);
-        box.classList.toggle('double-primed',charges>1);
+        meter.diamonds.forEach((diamond,i)=>diamond.classList.toggle('lit',i<charges));
       }
       if(percent===meter.last)continue;
       meter.last=percent;

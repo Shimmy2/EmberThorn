@@ -889,7 +889,7 @@ test('two linked runes power two successive attacks and survive reloading',()=>{
   assert.equal(RuneLinks.consume(blade),0);
 });
 
-test('two identical runes can charge a weapon, but one cannot bank both slots',()=>{
+test('each identical rune adds one charge slot even after multiple cycles',()=>{
   const {world:w,Pack,find,makeItem,RuneLinks}=boot('?world=2');
   startBridge(w,find,Pack);
   const sword=Pack.slots.main;
@@ -899,7 +899,40 @@ test('two identical runes can charge a weapon, but one cannot bank both slots',(
     Pack.move(r,1,i,'war');
     RuneLinks.tick(6);
     RuneLinks.tick(6);
-    assert.equal(sword.chargedRunes.length,Math.min(i+1,2));
+    assert.equal(sword.chargedRunes.length,i+1);
     assert.equal(new Set(sword.chargedRunes).size,sword.chargedRunes.length);
+  }
+});
+
+test('eight runes around a sword survive reload and power eight successive attacks',()=>{
+  const {world:w,Pack,Save,find,makeItem,RuneLinks,CubeHUD,UI}=boot('?world=2');
+  startBridge(w,find,Pack);
+  Pack.move(Pack.slots.main,2,1);
+  for(const [x,y,turn] of [[2,0,1],[2,4,3],[1,1,0],[1,2,0],[1,3,0],[3,1,2],[3,2,2],[3,3,2]]){
+    const r=makeItem('focusRune');
+    r.turn=turn;
+    Pack.add(r,['stash']);
+    assert.ok(Pack.move(r,x,y,'war'));
+  }
+  RuneLinks.tick(6);
+  assert.ok(Save.write());
+  assert.ok(Save.load());
+  UI.refresh();
+  const blade=Pack.slots.main;
+  assert.equal(blade.chargedRunes.length,8);
+  const views=CubeHUD.meters.filter(m=>m.it===blade);
+  assert.equal(views.length,2);
+  CubeHUD.pinned=true;
+  const e=w.mob('brute',w.p.x-1.6,w.p.y);
+  w.p.aim=0;
+  for(let n=8;n>=0;n--){
+    CubeHUD.update();
+    for(const meter of views){
+      assert.equal(meter.diamonds.length,8);
+      assert.equal(meter.charges,n);
+    }
+    const hp=e.hp;
+    w.fire(blade);
+    assert.equal(e.hp<hp,n>0);
   }
 });
