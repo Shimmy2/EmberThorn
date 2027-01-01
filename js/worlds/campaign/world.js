@@ -31,6 +31,11 @@ class CampaignWorld extends World {
   newRun() {
     this.run = this.initialState();
     Pack.reset();
+    if (runePractice) {
+      for (let copy=0; copy<2; copy++) {
+        for (const key of Object.keys(RuneLinks.shapes)) Pack.add(makeItem(key), ['stash']);
+      }
+    }
     this.respawn();
   }
 

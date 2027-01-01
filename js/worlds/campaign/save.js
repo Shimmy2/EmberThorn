@@ -1,6 +1,7 @@
 // A checkpoint save holds progression, never a live roguelite room snapshot.
+const runePractice = campaignMode && new URLSearchParams(location.search).get('runes') === '1';
 const CampaignSave = {
-  KEY: 'emberthorn-campaign-1',
+  KEY: runePractice ? 'emberthorn-rune-practice-1' : 'emberthorn-campaign-1',
   read() {
     try {
       const data = JSON.parse(localStorage.getItem(this.KEY));
