@@ -70,6 +70,17 @@ class CampaignWorld extends World {
     this.updatePrompt();
   }
 
+  mob(k,x,y) {
+    const e=super.mob(k,x,y);
+    if (!e.d.boss && !e.d.urn) {
+      // Apply after region scaling. Preserve attack tells and the shared World 1 definitions.
+      e.d={...e.d, spd:e.d.spd*1.1};
+      e.hp=e.max=Math.round(e.max*1.1);
+      e.dmg*=1.3;
+    }
+    return e;
+  }
+
   marker(key, at) {
     const [x,y] = iso(at.x,at.y);
     this.glow(at.x,at.y,125);
@@ -98,8 +109,8 @@ class CampaignWorld extends World {
     const b = this.boss = this.mob('bishop', 14.5, 7.5);
     // Keep the fight inside the gallery. The original blink and summons use the whole map.
     b.d = {...b.d, moves:['fan','ring','rain']};
-    b.hp = b.max = 650;
-    b.dmg = 16;
+    b.hp = b.max = 715;
+    b.dmg = 20;
     b.awake = true;
     b.state = 'rest';
     b.t = 1.5;

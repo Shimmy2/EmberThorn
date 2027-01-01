@@ -298,3 +298,24 @@ test('one choice persists, leaving a chest does not reroll, travel preserves kil
   use(Passages[1]);
   assert.equal(w.ents.length,count+1);
 });
+
+test('campaign patrols hit harder and move faster without shortening attack tells or stacking on rest',()=>{
+  const {world:w,World,find}=boot('?world=2');
+  find('#play').onclick();
+  const base=World.prototype.mob.call(w,'skel',5,48);
+  for(let i=0;i<2;i++){
+    const enemy=w.ents.find(e=>e.k==='skel' && e.patrol);
+    assert.equal(enemy.max,Math.round(base.max*1.1));
+    assert.equal(enemy.hp,enemy.max);
+    assert.equal(enemy.dmg,base.dmg*1.3);
+    assert.equal(enemy.d.spd,base.d.spd*1.1);
+    assert.equal(enemy.d.wind,base.d.wind);
+    w.respawn();
+  }
+  w.run.checkpoint=0;
+  w.respawn();
+  Object.assign(w.p,{x:10.5,y:7.5});
+  w.enterArena();
+  assert.equal(w.boss.max,715);
+  assert.equal(w.boss.dmg,20);
+});
