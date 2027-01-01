@@ -16,8 +16,8 @@ const SETS = {
 const W_ = (set, kind, range, dmg, rate, o) => ({ set, kind, range, dmg, rate, mana: 25, cd: 6, half: 1, n: 1, spread: .16, pierce: 0, spd: 12, kb: 1, hold: [50, 150, .44], ...o });
 const WEAPONS = {
   // Embersworn
-  sword: W_('fire', 'arc', 2, 16, .62, { n_: 'Ash Sword', half: 1.15, kb: 3, hold: [50, 245, .44], t: 'Cleaves enemies in front of you.', sp: ['whirl', 'Whirl', 'Spin and strike everything around you.', { r: 2.6, m: .9 }],
-    en: 'Hellbrand', evo: 'hellbrand', et: 'Every third swing sends out a wave of fire.', e: { range: 2.4, wave: 3 } }),
+  sword: W_('fire', 'arc', campaignMode ? 2.5 : 2, campaignMode ? 24 : 16, .62, { n_: 'Ash Sword', half: 1.15, kb: 3, hold: [50, 245, .44], t: 'Cleaves enemies in front of you.', sp: ['whirl', 'Whirl', 'Spin and strike everything around you.', { r: 2.6, m: .9 }],
+    en: 'Hellbrand', evo: 'hellbrand', et: 'Every third swing sends out a wave of fire.', e: { range: campaignMode ? 3 : 2.4, wave: 3 } }),
   axe: W_('fire', 'boomerang', 5, 15, 1.15, { n_: 'Cinder Axe', spd: 10, pierce: 9, hold: [50, 150, .5], t: 'Flies out and comes back, cutting both ways.', sp: ['axes', 'Axe Storm', 'Throw eight axes in every direction.', { n: 8, m: 1 }],
     en: 'Sunderflame', evo: 'axe2', et: 'Throws three axes at once.', e: { n: 3, spread: .4 } }),
   staff: W_('fire', 'lob', 7, 22, 1.5, { n_: 'Ember Staff', r: 1.3, hold: [50, 200, .42], t: 'Throws a fireball that explodes at the cursor.', sp: ['meteor', 'Meteor', 'A huge blast at the cursor.', { r: 2.7, m: 3 }],

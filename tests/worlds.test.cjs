@@ -413,3 +413,26 @@ test('fresh campaign starts with a ready Ash Sword that cleaves toward the mouse
   assert.equal(behind.hp,behind.max);
   assert.equal(w.shots.length,0);
 });
+
+test('campaign sword gains reach and damage while World 1 keeps original stats',()=>{
+  const {world:w,find,Pack}=boot('?world=2');
+  find('#play').onclick();
+  const blade=Pack.slots.main;
+  assert.equal(Pack.dmg(blade),24);
+  assert.equal(Pack.spec(blade).range,2.5);
+  const close=w.mob('skel',w.p.x+2.7,w.p.y);
+  const far=w.mob('skel',w.p.x+2.9,w.p.y);
+  w.p.aim=0;
+  w.fire(blade);
+  assert.ok(close.hp<close.max);
+  assert.equal(far.hp,far.max);
+  blade.evo=true;
+  assert.equal(Pack.spec(blade).range,3);
+  const rogue=boot('');
+  rogue.world.newRun();
+  const sword=rogue.makeItem('sword');
+  assert.equal(rogue.Pack.dmg(sword),16);
+  assert.equal(rogue.Pack.spec(sword).range,2);
+  sword.evo=true;
+  assert.equal(rogue.Pack.spec(sword).range,2.4);
+});
