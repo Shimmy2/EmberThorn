@@ -166,13 +166,18 @@ class CampaignWorld extends World {
     for(const ally of this.ents) if(ally.group===e.group) ally.awake=true;
   }
 
+  hero(dt) {
+    RuneLinks.tick(dt);
+    super.hero(dt);
+  }
+
   fire(it) {
     it.attackDuration=it.auto || Pack.rate(it);
-    const trigger=it.runePower && (it.runeCount=((it.runeCount||0)+1)%3)===0;
-    const damage=trigger ? Pack.dmg(it)*it.runePower : 0;
+    const power=RuneLinks.consume(it);
+    const damage=power ? Pack.dmg(it)*power : 0;
     const firstShot=this.shots.length, firstLob=this.lobs.length;
     super.fire(it);
-    if(!trigger) return;
+    if(!power) return;
     if(it.k==='bow'){
       // Bind the effect to this arrow, even if the Cube changes in flight.
       const arrow=this.shots[firstShot];

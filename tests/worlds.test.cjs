@@ -672,7 +672,7 @@ test('rune directions follow actual edges, rotation, stash and reload',()=>{
   assert.equal(Pack.slots.main.runePower,0);
 });
 
-test('two linked swords trigger separate third-swing whirlwinds',()=>{
+test('a shared rune holds one charge until the first linked attack',()=>{
   const {world:w,Pack,find,makeItem}=boot('?world=2');
   startBridge(w,find,Pack);
   const a=Pack.slots.main, b=makeItem('sword'), r=makeItem('twinRune');
@@ -682,14 +682,25 @@ test('two linked swords trigger separate third-swing whirlwinds',()=>{
   assert.equal(b.runePower,.7);
   w.p.aim=0;
   const e=w.mob('brute',w.p.x-1.6,w.p.y);
+  w.cur=[w.p.x+2,w.p.y];
   w.fire(a);w.fire(b);w.fire(a);w.fire(b);
+  w.hero(5.99);
+  w.fire(a);
+  assert.equal(e.hp,e.max);
+  w.hero(.01);
+  w.hero(10);
+  assert.equal(r.runeCharge,6);
   assert.equal(e.hp,e.max);
   w.fire(a);
   const hp=e.hp;
   assert.ok(hp<e.max);
-  assert.equal(b.runeCount,2);
+  assert.equal(r.runeCharge,0);
+  w.fire(b);
+  assert.equal(e.hp,hp);
+  w.hero(6);
   w.fire(b);
   assert.ok(e.hp<hp);
+  w.hero(6);
   Pack.send(r,'stash');
   const end=e.hp;
   w.fire(a);w.fire(a);w.fire(a);
@@ -711,6 +722,7 @@ test('Focus Rune triggers an area attack for every class, including delayed rang
     if(key==='bow')w.mob('brute',x+2,y);
     for(let i=0;i<3;i++){
       assert.equal(victim.hp,victim.max,key);
+      w.hero(2);
       w.fire(it);
       for(let j=0;j<52;j++) w.fly(.01);
       for(const task of w.late.splice(0)) task.f();
@@ -769,12 +781,17 @@ test('campaign HUD tracks each copy, updates both views, and remembers the pin',
   assert.equal(find('#cube-preview').hidden,false);
   assert.equal(find('#hotbar').children.length,2);
   assert.equal(find('#cube-preview').children.length,3);
-  assert.equal(CubeHUD.meters.length,4);
+  assert.equal(CubeHUD.meters.length,5);
   a.auto=Pack.rate(a)*.5;
   b.auto=Pack.rate(b);
   CubeHUD.update();
   for(const meter of CubeHUD.meters)
     assert.equal(meter.last,meter.it===a ? 50 : 0);
+  const rune=Pack.find('focusRune');
+  rune.runeCharge=3;
+  CubeHUD.update();
+  assert.equal(CubeHUD.meters.find(m=>m.rune).last,50);
+  rune.runeCharge=6;
   a.auto=b.auto=0;
   CubeHUD.update();
   for(const meter of CubeHUD.meters)assert.equal(meter.last,100);
@@ -784,4 +801,25 @@ test('campaign HUD tracks each copy, updates both views, and remembers the pin',
   find('#pin-cube').click();
   assert.equal(find('#cube-preview').hidden,true);
   assert.equal(boot('?world=2',storage).CubeHUD.pinned,false);
+});
+
+test('rune timers persist independently and only equipped runes recharge',()=>{
+  const {world:w,find,Pack,Save,makeItem,RuneLinks}=boot('?world=2');
+  startBridge(w,find,Pack);
+  const a=makeItem('focusRune'), b=makeItem('bendRune');
+  Pack.add(a);Pack.add(b,['stash']);
+  RuneLinks.tick(2.5);
+  assert.equal(a.runeCharge,2.5);
+  assert.equal(RuneLinks.percent(b),0);
+  assert.ok(Pack.send(b,'war'));
+  RuneLinks.tick(1);
+  assert.ok(Save.write());
+  assert.ok(Save.load());
+  const restored=Pack.find('focusRune');
+  assert.equal(restored.runeCharge,3.5);
+  assert.equal(Pack.find('bendRune').runeCharge,1);
+  Pack.send(restored,'stash');
+  RuneLinks.tick(10);
+  assert.equal(restored.runeCharge,3.5);
+  assert.equal(Pack.find('bendRune').runeCharge,6);
 });

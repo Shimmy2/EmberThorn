@@ -18,9 +18,9 @@ Each weapon in the Cube has its own icon above the dash bar. Color rises from th
 
 ## Directional runes
 
-Open the rune chest just above Pilgrim’s Rest. Press I and drag the rune into the Cube. Select Rotate to turn it clockwise. An arrow must touch the edge of a weapon. Linked items glow green when selected. The Focus Rune points one way and adds 100% weapon damage. Twin and Corner Runes point two ways and add 70% per linked weapon. Only the strongest rune on each weapon applies.
+Open the rune chest just above Pilgrim’s Rest. Press I and drag the rune into the Cube. Select Rotate to turn it clockwise. An arrow must touch the edge of a weapon. Linked items glow green when selected. The Focus Rune points one way and adds 100% weapon damage. Twin and Corner Runes point two ways and add 70% per linked weapon. Only the strongest ready rune fires on a given attack. A two-sided rune shares one charge between both weapons.
 
-Each weapon counts its own attacks while linked. Every third attack triggers Whirlwind for swords, Cyclone for axes, Shockwave for maces, an explosive arrow for bows or a delayed aftershock for staffs. These effects require no spell key. Rune orientation and progress are saved.
+Each rune fills over six seconds of active play in the Cube. It holds its charge until a linked weapon attacks. Press C to see the fill and ready glow. The attack triggers Whirlwind for swords, Cyclone for axes, Shockwave for maces, an explosive arrow for bows or a delayed aftershock for staffs. These effects require no spell key. Rune orientation and progress are saved.
 
 ## Working in parallel
 

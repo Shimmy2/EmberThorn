@@ -1,5 +1,6 @@
 // Directions run clockwise from the right. A rune occupies one cell.
 const RuneLinks = {
+  seconds:6,
   shapes:{
     focusRune:{name:'Focus Rune',sides:[0],power:1,color:'#ffc06a'},
     twinRune:{name:'Twin Rune',sides:[0,2],power:.7,color:'#78e5ff'},
@@ -22,15 +23,31 @@ const RuneLinks = {
     const runes=Pack.war.filter(i=>this.shapes[i.k]);
     for(const it of Pack.items){
       if(!Pack.isWeapon(it))continue;
-      const previous=it.runePower;
-      it.runePower=0;
-      for(const r of runes)if(this.connects(r,it))it.runePower=Math.max(it.runePower,this.shapes[r.k].power);
-      if(!it.runePower || previous!==undefined && previous!==it.runePower)it.runeCount=0;
+      it.linkedRunes=runes.filter(r=>this.connects(r,it))
+        .sort((a,b)=>this.shapes[b.k].power-this.shapes[a.k].power);
+      it.runePower=this.shapes[it.linkedRunes[0]?.k]?.power || 0;
     }
+  },
+  tick(dt){
+    for(const r of Pack.items){
+      if(r.bag!=='war' || !this.shapes[r.k])continue;
+      const charge=(r.runeCharge||0)+dt;
+      r.runeCharge=charge>=this.seconds-1e-9 ? this.seconds : charge;
+    }
+  },
+  percent(r){
+    return Math.floor(100*clamp((r.runeCharge||0)/this.seconds,0,1));
+  },
+  consume(it){
+    // One charge per rune. A shared rune powers the first linked attack only.
+    const ready=it.linkedRunes?.find(r=>r.runeCharge>=this.seconds);
+    if(!ready)return 0;
+    ready.runeCharge=0;
+    return this.shapes[ready.k].power;
   },
   description(it){
     const shape=this.shapes[it.k];
-    return 'Every third attack deals '+Math.round(shape.power*100)+'% extra area damage. Point arrows at weapons.';
+    return 'Charges in '+this.seconds+'s. The next linked attack deals '+Math.round(shape.power*100)+'% extra area damage.';
   },
   detail(it){
     const weapons=Pack.war.filter(w=>this.connects(it,w));

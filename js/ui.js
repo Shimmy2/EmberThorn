@@ -84,6 +84,11 @@ const BaseUI = {
     for (const bag in BAGS) { const B = BAGS[bag], box = $(`#${bag} .placed`); box.innerHTML = ''; for (const it of Pack.items.filter(i => i.bag === bag)) { const s = Pack.size(it), w = Pack.isWeapon(it), d = Pack.def(it), sl = !campaignMode && SLOTS.find(([k]) => Pack.slots[k] === it), b = el('button', `item${it === sel ? ' sel' : ''}${lit.has(it) || it.evo ? ' hot' : ''}${kin(it) ? ' kin' : ''}`, iconSVG(Pack.icon(it)) + (w ? `<em>${it.evo ? 'Evo' : campaignMode ? tierLabel(it.lv) : it.lv}</em>` : '') + (sl ? `<u>${sl[1]}</u>` : '')); b.style.cssText = `left:${it.gx / B.w * 100}%;top:${it.gy / B.h * 100}%;width:${s.w / B.w * 100}%;height:${s.h / B.h * 100}%;--c:${GLOW[d.set]}`; if(d.directional){
         b.querySelector('svg').style.transform='rotate('+(it.turn||0)*90+'deg)';
         b.classList.add('rune-tile');
+        if(it.bag==='war'){
+          const charge=RuneLinks.percent(it);
+          b.style.background='linear-gradient(to top, color-mix(in srgb,var(--c) 50%,#101523) '+charge+'%, #101523 '+charge+'%)';
+          b.classList.toggle('rune-ready',charge===100);
+        }
         b.style.setProperty('--c',RuneLinks.shapes[it.k].color);
       }
       if(campaignMode && sel && (RuneLinks.connects(sel,it) || RuneLinks.connects(it,sel))) b.classList.add('rune-linked');
@@ -93,7 +98,7 @@ const BaseUI = {
   detail() {
     const it = Pack.items.includes(this.sel) ? this.sel : null, D = $('#detail'); if (!it) { D.innerHTML = '<p>Pick an item to see what it does.</p>'; return; } const d = Pack.def(it), w = Pack.isWeapon(it), S = SETS[d.set], s = w && Pack.spec(it), fx = w ? Object.keys(it.fx).map(f => FX[f]) : [];
     D.innerHTML = d.directional ? RuneLinks.detail(it) : `<h3 style="color:${GLOW[d.set]}">${Pack.name(it)}</h3><p class="mu">${setDot(d.set)}${S.n}${w ? `. ${it.evo ? 'Evolved' : `${campaignMode ? 'Tier '+tierLabel(it.lv) : 'Level '+it.lv}${campaignMode ? '' : it.lv < MAX_LV ? `, ${LV_XP[it.lv] - it.xp} kills to the next` : ', at its peak'}`}` : ', relic'}</p>` + (w ? `<div class="nums"><span><b>${Math.round(Pack.dmg(it))}</b> damage</span><span><b>${s.range.toFixed(1)}</b> range</span><span>${campaignMode ? '<b>'+Pack.rate(it).toFixed(2)+'s</b> cooldown' : '<b>'+(1 / Pack.rate(it)).toFixed(1)+'</b> per second'}</span></div><p>${it.evo ? d.et : d.t}${fx.length ? ` It ${fx.length > 1 ? fx.slice(0, -1).join(', ') + ' and ' + fx[fx.length - 1] : fx[0]}.` : ''}${it.kin ? ` ${it.kin * 10}% more damage from its own set beside it.` : ''}</p>${campaignMode ? '<p><b>'+(d.role || rangeText(d))+'</b> · '+(Pack.cooldownPenalty(it) ? 'Copy '+it.copyRank+' · +'+Pack.cooldownPenalty(it)+'% cooldown' : 'Each copy attacks separately.')+'</p>' : `<p><b>${d.sp[1]}</b>, ${d.mana} mana. ${d.sp[2]}</p>`}` : `<p>A weapon touching it ${FX[d.aura]}. It evolves a ${campaignMode ? 'tier V' : 'level 5'} weapon of its set.</p>`);
-    if(w && it.runePower) D.append(el('p','bond',(RuneLinks.effects[it.k]||'Burst')+' · '+Math.round(it.runePower*100)+'% area damage every third attack'));
+    if(w && it.runePower) D.append(el('p','bond',(RuneLinks.effects[it.k]||'Burst')+' · '+Math.round(it.runePower*100)+'% area damage · '+RuneLinks.seconds+'s rune charge'));
     const row = el('div', 'row2'); D.append(row); const add = (t, f, c = '') => { const b = el('button', 'btn small ' + c, t); b.onclick = f; row.append(b); }; if (Pack.ready(it)) add(`Evolve into ${d.en}`, () => { if (Pack.evolve(it)) { Sound.play('evolve'); const W = this.w; W.later(.05, () => { W.ring(W.p.x, W.p.y, 4, hex(d.set), .9); W.flashLight(W.p.x, W.p.y, 500, d.set, 1); W.burst(W.p.x, W.p.y, 0xffd070, 40, 30, 280); }); this.refresh(); } }, 'hot');
     if(d.directional) add('Rotate ↻',()=>{
       it.turn=((it.turn||0)+1)%4;

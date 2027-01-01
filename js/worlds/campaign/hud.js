@@ -30,9 +30,9 @@ const CubeHUD = {
     this.button.innerHTML=(this.pinned?'Unpin Cube':'Pin Cube')+' <kbd>C</kbd>';
   },
   tile(it,parent,inGrid){
-    const weapon=Pack.isWeapon(it),d=Pack.def(it);
+    const weapon=Pack.isWeapon(it),d=Pack.def(it), timed=weapon || d.directional;
     const icon=iconSVG(Pack.icon(it));
-    const box=el('span','cube-meter'+(weapon?'':' passive'),'<i class="idle-icon">'+icon+'</i>');
+    const box=el('span','cube-meter'+(timed?'':' passive'),'<i class="idle-icon">'+icon+'</i>');
     if(inGrid){
       const size=Pack.size(it);
       box.style.gridColumn=(it.gx+1)+' / span '+size.w;
@@ -41,13 +41,17 @@ const CubeHUD = {
     const color=this.colors[it.k] || RuneLinks.shapes[it.k]?.color || GLOW[d.set];
     box.style.setProperty('--charge',color);
     box.setAttribute('aria-label',Pack.name(it)+(it.copyRank>1?' · copy '+it.copyRank:''));
-    if(weapon){
+    if(timed){
       const fill=el('i','charged-icon',icon);
       box.append(fill);
       if(it.runePower)box.classList.add('linked-weapon');
-      this.meters.push({it,box,fill,inGrid,last:-1});
-    } else if(d.directional){
-      box.querySelector('svg').style.transform='rotate('+(it.turn||0)*90+'deg)';
+      if(d.directional){
+        const rotation='rotate('+(it.turn||0)*90+'deg)';
+        box.querySelector('svg').style.transform=rotation;
+        fill.querySelector('svg').style.transform=rotation;
+        box.classList.add('rune-meter');
+      }
+      this.meters.push({it,box,fill,inGrid,rune:!!d.directional,last:-1});
     }
     parent.append(box);
   },
@@ -67,8 +71,8 @@ const CubeHUD = {
     for(const meter of this.meters){
       const {it,box,fill,inGrid}=meter;
       if(inGrid && !this.pinned)continue;
-      const duration=it.attackDuration || Pack.rate(it);
-      const percent=it.auto<=0 ? 100 : Math.floor(100*clamp(1-it.auto/duration,0,1));
+      const percent=meter.rune ? RuneLinks.percent(it) : it.auto<=0 ? 100 :
+        Math.floor(100*clamp(1-it.auto/(it.attackDuration || Pack.rate(it)),0,1));
       if(percent===meter.last)continue;
       meter.last=percent;
       fill.style.clipPath='inset('+(100-percent)+'% 0 0 0)';
