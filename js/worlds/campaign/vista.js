@@ -70,7 +70,7 @@ function paintVista(w,m) {
     }));
     tiles.sort((a,b)=>a[1]-b[1]);
     for(const [x,y] of tiles){
-      const h=deck?58:25;
+      const h=deck?(high?39:58):25;
       if(!deck)poly(ctx,'#74c5c484',x-57,y+h,x,y+h-30,x+57,y+h,x,y+h+30);
       poly(ctx,'#12212a',x-48,y,x+48,y,x+48,y+h,x,y+h+24,x-48,y+h);
       poly(ctx,'#283341',x-48,y,x,y+24,x,y+h+23,x-48,y+h-1);
@@ -131,8 +131,9 @@ function paintVista(w,m) {
     for(const shrine of Shore.shrines)light(q,...iso(shrine.x,shrine.y),100);
     q.globalCompositeOperation='source-atop';
     q.fillStyle='#456e7848';q.fillRect(-2040,0,4080,2600);
-    const b=layer('span',3840,1200,-2400,330,-100003,1.25);
-    b.scale(.8,.8);b.translate(2400,-330);
+    const top=high?100:330;
+    const b=layer('span',3840,high?2220:1200,-2400,top,-100003,1.25);
+    b.scale(.8,.8);b.translate(2400,-top);
     if(!high){
       // Low stone service walkways bolted into the piers, with the swamp still visible.
       for(let x=-1890;x<=1890;x+=540){
@@ -149,6 +150,8 @@ function paintVista(w,m) {
       ground(b,m,true);
     } else {
     // The opposite causeway has its own supports well above the waterline.
+    b.save();
+    b.translate(0,68);
     for(let x=-1590;x<1640;x+=480){
       b.fillStyle=grad(b,950,1560,'#3b4454','#101d2c','#193041');
       b.beginPath();b.moveTo(x,940);b.lineTo(x+480,940);b.lineTo(x+480,1510);
@@ -159,6 +162,11 @@ function paintVista(w,m) {
       b.fillStyle='#965137';b.fillRect(x-10,991,20,114);
       light(b,x,1030,48);
     }
+    b.restore();
+    // Align the arches with the outer lip of the wider road.
+    const lip=(Highroad.nearEdge+1)*TH/2;
+    b.save();
+    b.translate(0,lip-1320);
     // Masonry arch openings leave the lower walkways visible between piers.
     for(let x=-2160;x<2160;x+=540){
       b.fillStyle=grad(b,1360,1825,'#101722','#162234','#254559');
@@ -173,6 +181,7 @@ function paintVista(w,m) {
       b.fillStyle='#b98146';b.fillRect(x-2,1435,4,146);
       light(b,x,1475,56);
     }
+    b.restore();
     // The arch is taller than the viewport, with its threshold behind the deck.
     const gx=1790,gy=1270;
     b.save();b.translate(gx,gy);b.transform(1,.48,0,1,0,0);
@@ -207,7 +216,32 @@ function paintVista(w,m) {
       light(b,sign*196,-93,110);
     }
     b.restore();
+    // Cut through the supports too. Otherwise the gaps would show solid masonry.
+    b.save();
+    b.globalCompositeOperation='destination-out';
+    for(const [u,v] of m.holes){
+      const [x,y]=iso(u+.5,v+.5);
+      poly(b,'#000',x-51,y,x,y-26,x+51,y,x,y+26);
+    }
+    b.restore();
     ground(b,m,true);
+    // Broken tile edges and short cracks make the boundary legible in combat.
+    for(const [u,v] of m.holes){
+      const [x,y]=iso(u+.5,v+.5);
+      for(const [du,dv,sx,sy] of [[1,0,1,1],[0,1,-1,1],[-1,0,-1,-1],[0,-1,1,-1]]){
+        if(m.g[v+dv][u+du]===T.WALL)continue;
+        b.save();b.translate(x,y);b.scale(sx,sy);
+        b.strokeStyle='#161522';b.lineWidth=5;
+        b.beginPath();b.moveTo(48,0);b.lineTo(0,24);b.stroke();
+        b.strokeStyle=sy===1?'#ad9272':'#675c5c';b.lineWidth=2;
+        b.beginPath();b.moveTo(47,2);b.lineTo(4,24);b.stroke();
+        const n=10+random()*24;
+        poly(b,'#312e3a',n,24-n/2,n+9,19-n/2,n+16,31-n/2);
+        b.strokeStyle='#161522';b.lineWidth=2;
+        b.beginPath();b.moveTo(n,24-n/2);b.lineTo(n+13,32-n/2);
+        b.lineTo(n+11,37-n/2);b.lineTo(n+21,42-n/2);b.stroke();b.restore();
+      }
+    }
     // Chain swags along the far edge and pennants on the supporting piers.
     for(let x=-1870;x<1220;x+=540){
       for(let j=0;j<=48;j++){
@@ -218,14 +252,16 @@ function paintVista(w,m) {
         b.stroke();
       }
     }
+    b.save();b.translate(0,lip-1320);
     for(let x=-1620;x<=1620;x+=540){
       poly(b,'#772437',x-24,1428,x+24,1428,x+24,1558,x,1590,x-24,1558);
       poly(b,'#d59d57',x,1450,x+14,1482,x,1539,x-14,1482);
       poly(b,'#561c2d',x,1462,x+8,1482,x,1518,x-8,1482);
     }
+    b.restore();
     for(let x=-1870;x<1700;x+=540){
       for(const d of [-1,1]){
-        const y=1296+d*93;
+        const y=d===1?lip+10:1195;
         stamp(b,'pillar',x,y,d===1?.49:.86);light(b,x,y-63,38);
       }
     }

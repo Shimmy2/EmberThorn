@@ -59,6 +59,12 @@ const Highroad = {
   // x-y runs along each span, x+y across it. The player starts on the near deck.
   winch:{x:5.5,y:34.5}, landing:{x:12.5,y:41.5},
   upper:30, lower:-29,
+  nearEdge:93, farEdge:10,
+  // Along the span, across it, then the two radii in projected tile units.
+  breaches:[
+    [-36,63,4,5],[-21,69,6,6],[-7,60,4,5],[6,71,6,6],[23,63,5,6],[33,73,3,4],
+    [-17,30,4,5],[1,24,5,5],[18,30,4,5],
+  ],
   shrines:[{name:'Pilgrim’s Rest',x:5.5,y:48.5},{name:'Chain Tower',x:26.5,y:25.5}],
   chests:[
     {id:'runeforge',x:4.5,y:46.5,tier:1,pool:['focusRune','twinRune','bendRune']},
@@ -77,6 +83,11 @@ const Highroad = {
     [['craw',31,8],['arch',29,9],['skel',30,10]],
     [['brute',22,17],['arch',20,18],['imp',19,21]],
     [['imp',12,26],['skel',13,27],['arch',10,28],['cult',11,29]],
+    // Flank patrols on the outer lanes.
+    [['skel',33,46],['imp',34,45],['arch',35,47]],
+    [['brute',48,33],['skel',51,32],['arch',49,31]],
+    [['craw',9,20],['wraith',10,18],['arch',12,19]],
+    [['imp',18,10],['skel',20,8],['arch',18,7]],
   ],
 };
 const Underworks = {
@@ -166,25 +177,43 @@ function layPlanks(g,d){
 function openMap(area,start,run={}) {
   const g=Array.from({length:MAP_H},()=>Array(MAP_W).fill(T.WALL));
   const rect=(x,y,w,h)=>{for(let j=y;j<y+h;j++)g[j].fill(T.FLOOR,x,x+w);};
-  const props=[], decor=[], rubble=[], timber=[];
+  const props=[], decor=[], rubble=[], timber=[], holes=[];
   if(area===Highroad){
-    for(let x=2;x<=50;x++)for(let y=2;y<=50;y++){
+    for(let x=2;x<MAP_W-2;x++)for(let y=2;y<MAP_H-2;y++){
       const d=x-y, s=x+y;
-      if((Math.abs(s-53)<=3 && d>=-46 && d<=38) ||
-         (Math.abs(s-39)<=3 && d>=-35 && d<=34))g[y][x]=T.FLOOR;
+      if((s>=49 && s<=Highroad.nearEdge && d>=-46 && d<=38) ||
+         (s>=Highroad.farEdge && s<=41 && d>=-35 && d<=34))g[y][x]=T.FLOOR;
     }
     rect(3,44,7,7);
     rect(2,33,6,6);
     rect(23,23,9,10);
     rect(42,6,6,6);
-    // Alternating cave-ins force a turn around each pile, leaving the centre navigable.
+    // Broken deck tiles are voids in the same grid used by walking and enemy pathfinding.
+    for(const [along,across,rx,ry] of Highroad.breaches){
+      for(let y=2;y<MAP_H-2;y++)for(let x=2;x<MAP_W-2;x++){
+        if(g[y][x]!==T.FLOOR)continue;
+        const u=(x-y-along)/rx, v=(x+y-across)/ry;
+        if(u*u+v*v>1+Math.sin(7*x+3*y)*.14)continue;
+        g[y][x]=T.WALL;
+        holes.push([x,y]);
+      }
+    }
+    // Leave room between the cave-ins for both the central route and the flanks.
     for(const [x,y,side] of [[15,36,-1],[22,33,1],[31,20,-1],[38,17,1],
-      [30,11,1],[26,11,-1],[18,23,1],[13,24,-1],[9,32,1]]){
+      [30,11,1],[26,11,-1],[18,23,1],[13,24,-1],[9,32,1],
+      [20,49,1],[27,35,-1],[31,44,1],[37,25,-1],[48,25,1],[47,16,-1],
+      [27,59,1],[37,47,-1],[47,41,1],[56,28,-1],[8,17,-1],[15,17,1],[22,13,-1]]){
       for(const [dx,dy] of [[0,0],[side,0],[0,side],[-1,1],[1,-1],[-side,0],[-side,-side]]){
         const u=x+dx,v=y+dy;
         if(g[v][u]!==T.FLOOR)continue;
         g[v][u]=T.PROP;
         rubble.push([u,v]);
+      }
+    }
+    for(const [x,y] of [[23,65],[34,54],[43,45],[54,36],[61,28],[7,15],[15,6],[21,4]]){
+      if(g[y][x]===T.FLOOR){
+        g[y][x]=T.PROP;
+        props.push({k:'brazier',x:x+.5,y:y+.5});
       }
     }
     for(const d of [Highroad.upper,...(run.planks?[Highroad.lower]:[])])
@@ -214,7 +243,7 @@ function openMap(area,start,run={}) {
       decor.push({k:'candle',x:x+.5,y:y+.5});
   }
   for(const s of area.shrines)props.push({k:'brazier',x:s.x-1.5,y:s.y});
-  return {g,start,n:area.name,area,props,decor,rubble,timber,gateOpen:run.crownOpen,doors:[],urns:[],ox:2,oy:2,w:50,h:50,F:{n:area.name,tint:0xd6e8fa}};
+  return {g,start,n:area.name,area,props,decor,rubble,timber,holes,gateOpen:run.crownOpen,doors:[],urns:[],ox:2,oy:2,w:area===Highroad?MAP_W-4:50,h:area===Highroad?MAP_H-4:50,F:{n:area.name,tint:0xd6e8fa}};
 }
 
 if(runePractice) CampaignWeapons.add('pick');

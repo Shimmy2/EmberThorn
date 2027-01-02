@@ -2,6 +2,17 @@
 class CampaignWorld extends World {
   get moveSpeedScale() { return .6; }
 
+  fit(){
+    super.fit();
+    this.baseZoom=this.zoom;
+    this.frameBridge();
+  }
+
+  frameBridge(){
+    this.baseZoom ??= this.zoom;
+    this.zoom=this.baseZoom*(this.area===Highroad ? .83 : 1);
+  }
+
   bake(m) {
     this.below=this.water=null;
     for(const key of ['water','quays','span']) if(this.textures.exists(key))this.textures.remove(key);
@@ -14,7 +25,10 @@ class CampaignWorld extends World {
     if(this.water) {
       this.dark.style.opacity=this.below ? '.28' : '.46';
       this.water.x=-3300+this.cam.x*.55+(this.calm?0:Math.sin(t*.6)*5);
-      if(this.below) this.below.x=-2040*.59+this.cam.x*.47;
+      if(this.below){
+        this.below.x=-2040*.59+this.cam.x*.47;
+        this.below.y=1296-1296*.59+130+(this.area===Highroad?(this.cam.y-1296)*.46:0);
+      }
     } else this.dark.style.opacity='';
   }
 
@@ -58,6 +72,7 @@ class CampaignWorld extends World {
 
   travel(at,rest=false) {
     this.area=at.area;
+    this.frameBridge();
     this.pending=null;
     this.run.depth=this.area===Shore ? 2 : this.area===Crossing ? 1 : 0;
     this.won = false;

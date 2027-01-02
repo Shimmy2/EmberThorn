@@ -1276,3 +1276,17 @@ test('walk both spans, lower the shortcut, descend and unlock the Crown Gate fro
   w.enterArena();
   assert.ok(w.boss);
 });
+
+test('Crownspan zoom restores underground and holes block movement',()=>{
+  const {world:w,Pack,find,Highroad,Underworks,Watches}=boot('?world=2');
+  const normal=w.zoom;
+  startBridge(w,find,Pack);
+  assert.equal(w.zoom,normal*.83);
+  assert.equal(Highroad.breaches.length,9);
+  assert.ok(w.map.holes.length>100);
+  for(const [x,y] of w.map.holes) assert.ok(w.blocked(x+.5,y+.5,.28));
+  w.respawn();
+  assert.equal(w.zoom,normal*.83);
+  w.travel(Watches.find(p=>p.area===Underworks));
+  assert.equal(w.zoom,normal);
+});
