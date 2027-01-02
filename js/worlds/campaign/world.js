@@ -365,6 +365,7 @@ class CampaignWorld extends World {
     $('#spell-help').textContent = 'Each equipped weapon attacks independently. Copies stack.';
     $('#mana').hidden=$('#slots').hidden=true;
     $('#hotbar').classList.add('campaign-weapons');
+    CubeLayout.init();
     CubeHUD.init();
     $('#openpack').innerHTML='Cube <kbd>I</kbd>';
     $('#cube-title').textContent='Cube';

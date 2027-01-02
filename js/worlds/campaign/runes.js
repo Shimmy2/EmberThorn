@@ -13,10 +13,10 @@ const RuneLinks = {
   arrows(it){return this.directions(it).map(n=>'→↓←↑'[n]).join(' ');},
   connects(r,w){
     if(!this.shapes[r.k] || !Pack.isWeapon(w) || r.bag!=='war' || w.bag!=='war') return false;
-    const size=Pack.size(w);
+
     return this.directions(r).some(n=>{
       const x=r.gx+[1,0,-1,0][n],y=r.gy+[0,1,0,-1][n];
-      return x>=w.gx && x<w.gx+size.w && y>=w.gy && y<w.gy+size.h;
+      return CubeLayout.contains(w,x,y);
     });
   },
   update(){

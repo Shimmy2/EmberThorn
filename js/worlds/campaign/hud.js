@@ -34,6 +34,7 @@ const CubeHUD = {
     const icon=iconSVG(Pack.icon(it));
     const box=el('span','cube-meter'+(timed?'':' passive'),'<i class="idle-icon">'+icon+'</i>');
     if(inGrid){
+      CubeLayout.decorate(box,it);
       const size=Pack.size(it);
       box.style.gridColumn=(it.gx+1)+' / span '+size.w;
       box.style.gridRow=(it.gy+1)+' / span '+size.h;

@@ -515,7 +515,7 @@ test('armoury requires manual equipment and persists pickup and passage separate
   use(Armory.exit);
   assert.equal(w.area,Armory);
   const sword=Pack.find('sword','stash');
-  assert.ok(Pack.move(sword,1,1,'war'));
+  assert.ok(Pack.move(sword,2,1,'war'));
   assert.ok(Pack.send(sword,'stash'));
   use(Armory.exit);
   assert.equal(w.area,Armory);
@@ -699,19 +699,20 @@ test('rune directions follow actual edges, rotation, stash and reload',()=>{
   assert.ok(w.claim(w.opts.find(o=>o.k==='bendRune')));
   const r=Pack.find('bendRune','stash');
   assert.equal(sword.runePower,0);
-  assert.ok(Pack.move(r,1,1,'war'));
+  r.turn=3;
+  assert.ok(Pack.move(r,1,2,'war'));
   const axe=makeItem('axe');
   Pack.add(axe,['stash']);
-  Pack.move(axe,1,2,'war');
+  Pack.move(axe,1,3,'war');
   assert.equal(sword.runePower,.7);
   assert.equal(axe.runePower,.7);
-  r.turn=1;Pack.refresh();
+  r.turn=2;Pack.refresh();
   assert.equal(sword.runePower,.7);
   assert.equal(axe.runePower,0);
   assert.ok(Save.write());
   assert.ok(Save.load());
   const restored=Pack.find('bendRune');
-  assert.equal(restored.turn,1);
+  assert.equal(restored.turn,2);
   assert.equal(Pack.slots.main.runePower,.7);
   assert.ok(Pack.send(restored,'stash'));
   assert.equal(Pack.slots.main.runePower,0);
@@ -722,7 +723,7 @@ test('Twin Rune grants both swords independent charges on the same tick',()=>{
   startBridge(w,find,Pack);
   const a=Pack.slots.main, b=makeItem('sword'), r=makeItem('twinRune');
   Pack.add(r);Pack.add(b);
-  Pack.move(r,1,1);Pack.move(b,2,0);
+  Pack.move(r,3,3);Pack.move(b,4,0);
   assert.equal(a.runePower,.7);
   assert.equal(b.runePower,.7);
   w.p.aim=0;
@@ -763,7 +764,8 @@ test('Focus Rune triggers an area attack for every class, including delayed rang
     Pack.reset();
     const r=makeItem('focusRune'), it=makeItem(key);
     Pack.add(r);Pack.add(it);
-    Pack.move(it,1,0);
+    if(key==='sword')Pack.move(r,1,3);
+    if(key==='axe')Pack.move(it,1,2);
     assert.equal(it.runePower,1);
     const x=w.p.x,y=w.p.y;
     w.p.aim=0; w.cur=[x+2,y];
@@ -783,14 +785,16 @@ test('Focus Rune triggers an area attack for every class, including delayed rang
 test('campaign duplicates scale per type in equip order across swaps and reloads',()=>{
   const {world:w,find,Pack,Save,makeItem}=boot('?world=2');
   startBridge(w,find,Pack);
-  const swords=[Pack.slots.main];
+  Pack.reset();
+  const axes=[makeItem('axe')];
+  Pack.add(axes[0]);
   for(let n=1;n<6;n++){
-    const sword=makeItem('sword',n);
-    Pack.add(sword,['stash']);
-    swords.push(sword);
+    const axe=makeItem('axe',n);
+    Pack.add(axe,['stash']);
+    axes.push(axe);
   }
-  for(const s of swords.slice(1).reverse()) assert.ok(Pack.send(s,'war'));
-  const order=[swords[0],...swords.slice(1).reverse()];
+  for(const s of axes.slice(1).reverse()) assert.ok(Pack.send(s,'war'));
+  const order=[axes[0],...axes.slice(1).reverse()];
   const check=(items)=>{
     const base=Pack.rate(items[0]);
     [0,40,60,80,100,120].forEach((penalty,i)=>{
@@ -799,16 +803,16 @@ test('campaign duplicates scale per type in equip order across swaps and reloads
     });
   };
   check(order);
-  const axe=makeItem('axe');
-  Pack.add(axe);
-  assert.equal(Pack.cooldownPenalty(axe),0);
+  const staff=makeItem('staff');
+  Pack.add(staff);
+  assert.equal(Pack.cooldownPenalty(staff),0);
   assert.ok(Pack.send(order[0],'stash'));
   assert.equal(Pack.cooldownPenalty(order[1]),0);
   assert.ok(Pack.send(order[0],'war'));
   check([...order.slice(1),order[0]]);
   assert.ok(Save.write());
   assert.ok(Save.load());
-  const restored=Pack.items.filter(it=>it.k==='sword');
+  const restored=Pack.items.filter(it=>it.k==='axe');
   check(Array.from(restored).reverse());
   const rogue=boot('');
   rogue.world.newRun();
@@ -876,9 +880,10 @@ test('rune timers persist independently and only equipped runes recharge',()=>{
 test('Corner Rune charges both weapon types and saves the unspent charge and timer',()=>{
   const {world:w,Pack,Save,find,makeItem,RuneLinks,UI,CubeHUD}=boot('?world=2');
   startBridge(w,find,Pack);
-  const sword=Pack.slots.main, mace=makeItem('mace'), rune=makeItem('bendRune');
-  Pack.add(rune,['stash']);Pack.add(mace,['stash']);
-  Pack.move(rune,1,1,'war');Pack.move(mace,1,2,'war');
+  const sword=Pack.slots.main, staff=makeItem('staff'), rune=makeItem('bendRune');
+  Pack.add(rune,['stash']);Pack.add(staff,['stash']);
+  rune.turn=3;
+  Pack.move(rune,1,2,'war');Pack.move(staff,1,3,'war');
   UI.refresh();
   RuneLinks.tick(6);
   CubeHUD.update();
@@ -886,17 +891,17 @@ test('Corner Rune charges both weapon types and saves the unspent charge and tim
   w.fire(sword);
   CubeHUD.update();
   assert.equal(CubeHUD.meters.find(m=>m.it===sword).charges,0);
-  assert.equal(CubeHUD.meters.find(m=>m.it===mace).charges,1);
+  assert.equal(CubeHUD.meters.find(m=>m.it===staff).charges,1);
   RuneLinks.tick(2);
   assert.ok(Save.write());
   assert.ok(Save.load());
   assert.equal(Pack.find('sword').chargedRunes.length,0);
   assert.equal(Pack.find('bendRune').runeCharge,2);
-  assert.equal(RuneLinks.consume(Pack.find('mace')),.7);
-  assert.equal(RuneLinks.consume(Pack.find('mace')),0);
+  assert.equal(RuneLinks.consume(Pack.find('staff')),.7);
+  assert.equal(RuneLinks.consume(Pack.find('staff')),0);
   RuneLinks.tick(4);
   assert.equal(Pack.find('sword').chargedRunes.length,1);
-  assert.equal(Pack.find('mace').chargedRunes.length,1);
+  assert.equal(Pack.find('staff').chargedRunes.length,1);
 });
 
 test('two linked runes power two successive attacks and survive reloading',()=>{
@@ -905,8 +910,8 @@ test('two linked runes power two successive attacks and survive reloading',()=>{
   const sword=Pack.slots.main;
   const twin=makeItem('twinRune'), focus=makeItem('focusRune');
   Pack.add(twin,['stash']);Pack.add(focus,['stash']);
-  Pack.move(twin,1,0,'war');
-  focus.turn=2;
+  Pack.move(twin,1,1,'war');
+  focus.turn=0;
   Pack.move(focus,1,2,'war');
   RuneLinks.tick(6);
   assert.equal(sword.chargedRunes.length,2);
@@ -941,7 +946,7 @@ test('each identical rune adds one charge slot even after multiple cycles',()=>{
   for(let i=0;i<3;i++){
     const r=makeItem('twinRune');
     Pack.add(r,['stash']);
-    Pack.move(r,1,i,'war');
+    Pack.move(r,1,i+1,'war');
     RuneLinks.tick(6);
     RuneLinks.tick(6);
     assert.equal(sword.chargedRunes.length,i+1);
@@ -952,8 +957,9 @@ test('each identical rune adds one charge slot even after multiple cycles',()=>{
 test('eight runes around a sword survive reload and power eight successive attacks',()=>{
   const {world:w,Pack,Save,find,makeItem,RuneLinks,CubeHUD,UI}=boot('?world=2');
   startBridge(w,find,Pack);
-  Pack.move(Pack.slots.main,2,1);
-  for(const [x,y,turn] of [[2,0,1],[2,4,3],[1,1,0],[1,2,0],[1,3,0],[3,1,2],[3,2,2],[3,3,2]]){
+  Pack.slots.main.turn=1;
+  assert.ok(Pack.move(Pack.slots.main,0,3));
+  for(const [x,y,turn] of [[1,2,1],[2,2,1],[4,2,1],[5,2,1],[1,4,3],[2,4,3],[4,4,3],[5,4,3]]){
     const r=makeItem('focusRune');
     r.turn=turn;
     Pack.add(r,['stash']);
@@ -979,5 +985,62 @@ test('eight runes around a sword survive reload and power eight successive attac
     const hp=e.hp;
     w.fire(blade);
     assert.equal(e.hp<hp,n>0);
+  }
+});
+
+test('painted Cube only accepts its 27 cells and six-cell weapon shapes',()=>{
+  const {Pack,makeItem}=boot('?world=2');
+  Pack.reset();
+  const r=makeItem('focusRune');
+  const rows=Array.from({length:7},(_,y)=>Array.from({length:7},(_,x)=>
+    Pack.hits(r,x,y,'war')?'#':'.').join(''));
+  assert.deepEqual(rows,['..#.#..','.##.##.','.##.##.','#######','.##.##.','.##.##.','..#.#..']);
+  for(const [key,x,y,w,h] of [['sword',2,0,1,6],['bow',1,1,2,3],['mace',1,3,3,4]]){
+    Pack.reset();
+    const item=makeItem(key);
+    Pack.add(item,['stash']);
+    assert.equal(Pack.move(item,0,0,'war'),false);
+    assert.ok(Pack.move(item,x,y,'war'));
+    assert.equal(Pack.size(item).w,w);
+    assert.equal(Pack.size(item).h,h);
+    let used=0;
+    for(let i=0;i<7;i++)for(let j=0;j<7;j++)if(Pack.hits(r,i,j,'war')?.includes(item))used++;
+    assert.equal(used,6);
+    assert.ok(Pack.send(item,'stash'));
+  }
+  const rogue=boot('');
+  assert.equal(rogue.Pack.size(rogue.makeItem('sword')).h,3);
+});
+
+test('mace leaves room below the head and only links on filled edges',()=>{
+  const {Pack,makeItem,RuneLinks}=boot('?world=2');
+  Pack.reset();
+  const mace=makeItem('mace'), rune=makeItem('focusRune');
+  Pack.add(mace,['stash']);Pack.add(rune,['stash']);
+  assert.ok(Pack.move(mace,1,3,'war'));
+  assert.ok(Pack.move(rune,1,4,'war'));
+  assert.equal(mace.bag,'war');
+  assert.ok(Pack.touch(mace,rune));
+  assert.ok(RuneLinks.connects(rune,mace));
+  rune.turn=1;
+  assert.equal(RuneLinks.connects(rune,mace),false);
+  assert.equal(Pack.move(mace,1,2,'war'),false);
+  assert.equal(mace.gy,3);
+});
+
+test('legacy saves repack invalid weapons without losing gear even with a full stash',()=>{
+  const {Pack,Save,find,storage}=boot('?world=2');
+  find('#play').onclick();
+  assert.ok(Save.write());
+  const data=Save.read();
+  for(const bag of ['war','stash'])for(let gx=0;gx<6;gx++)
+    data.pack.push({k:'sword',lv:1,gx,gy:0,bag});
+  storage.set(Save.KEY,JSON.stringify(data));
+  for(let n=0;n<2;n++){
+    assert.ok(Save.load());
+    assert.equal(Pack.items.length,12);
+    assert.equal(Pack.war.length,2);
+    for(const it of Pack.items)assert.equal(Pack.hits(it,it.gx,it.gy)?.length,0);
+    assert.ok(Save.write());
   }
 });

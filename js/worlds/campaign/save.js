@@ -38,6 +38,14 @@ const CampaignSave = {
     const w = UI.w;
     Pack.reset();
     Pack.items = data.pack.map(item => Object.assign(makeItem(item.k, item.lv), item));
+    const oldWidth=BAGS.stash.w;
+    CubeLayout.restore();
+    if(BAGS.stash.w!==oldWidth){
+      const stash=$('#stash'), cells=stash.querySelector('.cells');
+      stash.style.aspectRatio=BAGS.stash.w+'/'+BAGS.stash.h;
+      cells.style.gridTemplateColumns='repeat('+BAGS.stash.w+',1fr)';
+      for(let i=oldWidth;i<BAGS.stash.w;i++)for(let y=0;y<BAGS.stash.h;y++)cells.append(el('i'));
+    }
     for (const [key] of SLOTS) Pack.slots[key] = Pack.items[data.slots?.[key]] || null;
     Pack.settle();
     Pack.items.forEach((it,i)=>{
