@@ -20,7 +20,7 @@ class CampaignWorld extends World {
 
   initialState() {
     return { floor: 0, depth: 0, seed: 20270101, coop: false, hp: 0, time: 0,
-      kills: 0, embers: 0, checkpoint: Watches.findIndex(s=>s.area===Armory), stairs:false, opened:[], shortcut: false, treasure: false, west: false, east: false,
+      kills: 0, embers: 0, checkpoint: Watches.findIndex(s=>s.area===Armory), planks:false, crownOpen:false, completed:false, opened:[], shortcut: false, treasure: false, west: false, east: false,
       rewards: Object.fromEntries(Caches.map(c => {
         const pool=[...c.pool], choices=[];
         while(choices.length<3) choices.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
@@ -68,7 +68,7 @@ class CampaignWorld extends World {
     this.mountRoom(r=>{
       if(this.area===Armory) return buildArmory(at);
       if(this.area===Crossing) return {...buildCrossing(r),start:at};
-      return openMap(this.area,at);
+      return openMap(this.area,at,r);
     });
     this.starter=this.area===Armory && !Pack.find('sword') ? this.marker('chest',Armory.chest) : null;
     this.area.pockets.forEach((group,index)=>{
@@ -84,7 +84,22 @@ class CampaignWorld extends World {
       });
     });
     this.links=Passages.filter(l=>l.area===this.area);
-    for(const l of this.links) this.marker('crystals',l);
+    for(const l of this.links){
+      let key=l===Descent[1] || l===Steps[1] ? 'ascent':'descent';
+      if(Lift.includes(l))key=l===Lift[0]?'hoist':'hoistDown';
+      if(CrownGate.includes(l))key=this.run.crownOpen?'crystals':l===CrownGate[1]?'capstan':'portcullis';
+      const marker=this.marker(key,l);
+      if(CrownGate.includes(l))this.crownMarker=marker;
+    }
+    this.winch=null;
+    if(this.area===Highroad){
+      if(!this.run.planks)this.winch=this.marker('capstan',Highroad.winch);
+      for(const [x,y] of this.map.timber)this.board(x,y);
+      for(const [x,y] of this.map.rubble){
+        const [px,py]=iso(x+.5,y+.5);
+        this.spr('fallen',px,py,.74+((x*7+y)%5)*.09).setDepth(py);
+      }
+    }
     this.gate = this.area!==Crossing || this.run.shortcut ? null : this.marker('bars', Crossing.gate);
     this.bars = [];
     this.caches = new Map();
@@ -109,6 +124,11 @@ class CampaignWorld extends World {
       e.dmg*=1.3;
     }
     return e;
+  }
+
+  board(x,y){
+    const [px,py]=iso(x+.5,y+.5);
+    this.spr('planking',px,py).setDepth(-90000+py);
   }
 
   marker(key, at) {
@@ -161,7 +181,11 @@ class CampaignWorld extends World {
     this.sealArena(false);
     this.shake(10);
     UI.boss(null);
-    UI.banner('Gallery unsealed');
+    this.run.completed=true;
+    this.won=true;
+    this.persist();
+    UI.banner('The Bishop has fallen');
+    UI.victory();
     for (const c of Crossing.chests) {
       if (c.boss && !this.run.opened.includes(c.id)) this.caches.set(c, this.marker('chest', c));
     }
@@ -225,7 +249,7 @@ class CampaignWorld extends World {
 
   step(dt) {
     super.step(dt);
-    if (this.p.dead > 0) return;
+    if (this.p.dead > 0 || UI.mode==='end') return;
     if(this.area===Crossing) this.enterArena();
     const use = this.keys.KeyF;
     this.keys.KeyF = false;
@@ -241,14 +265,39 @@ class CampaignWorld extends World {
     const chest = [...this.caches.keys()].find(near);
     let hint = r.shortcut ? 'Bridge open · Return to West Watch' :
       'Follow the candles north to the gallery';
-    if(this.area===Highroad && !r.opened.includes('runeforge') && p.x<8) hint='Rune chest above Pilgrim’s Rest · F to open';
-    else if(this.area===Highroad) hint=p.x<24 ? 'East to the Crown Gate · Lift at Chain Tower' : 'Crown Gate →   ·   Lake lift below Chain Tower';
-    else if(this.area===Shore) hint='Explore the drowned abbey · Return by the quay lift';
+    if(this.area===Highroad){
+      const along=p.x-p.y, across=p.x+p.y;
+      if(r.crownOpen)hint='Crown Gate open · Head right to the Bishop';
+      else if(across<47)hint=r.planks?'Descend the stairs at the left end of the far span':
+        along>-24?'Follow the far span left to the winch':'Lower the planks · Stairs at the broken end';
+      else if(along>23)hint=along>32?'Gate barred · Go left to the timber walk':'Cross the wooden walk to the far span';
+      else hint=r.planks?'Use the wooden shortcut to reach the stairs':'Follow the near span right to the Crown Gate';
+    }
+    else if(this.area===Underworks)hint='Follow the hanging walk right to the swamp stairs';
+    else if(this.area===Shore)hint='Find the brass lift beside the abbey in the east';
+    else if(!r.crownOpen && p.y>13)hint='Raise the Crown Gate at the brass wheel';
     else if (this.boss) hint = 'Doors sealed · Defeat the Bone Bishop';
     else if (!this.arenaCleared && Crossing.arena.doors.some(near)) hint = 'Boss arena · Entering seals both doors';
     else if (this.arenaCleared && !r.opened.includes('treasure')) hint = 'Claim the chest at the north end of the gallery';
     else if (this.arenaCleared && !r.shortcut) hint = 'Head east, then south to open the bridge';
-    if (shrine >= 0) {
+    if(this.area===Highroad && !r.planks && near(Highroad.winch)){
+      hint='F · Lower the wooden shortcut';
+      if(use){
+        r.planks=true;
+        this.winch.destroy();
+        this.winch=null;
+        const boards=layPlanks(this.g,Highroad.lower);
+        this.map.timber.push(...boards);
+        for(const [x,y] of boards)this.board(x,y);
+        this.findPaths();
+        this.shake(5);
+        UI.banner('Shortcut lowered');
+        this.persist();
+        return this.updatePrompt();
+      }
+    } else if(this.area===Highroad && !r.planks && near(Highroad.landing)){
+      hint='Missing span · Lower it from the opposite bank';
+    } else if (shrine >= 0) {
       hint = 'F · Rest at ' + Watches[shrine].name + ' · Enemies return';
       if (use) {
         r.checkpoint = shrine;
@@ -258,10 +307,22 @@ class CampaignWorld extends World {
         return;
       }
     } else if(link) {
-      const locked=this.area===Shore && link.to.area===Crossing && !r.stairs;
-      hint=locked ? 'Abbey stairs · Unbar from East Watch' : 'F · '+link.label;
-      if(use && !locked){
-        if(this.area===Crossing && link.to.area===Shore) r.stairs=true;
+      const barred=CrownGate.includes(link) && !r.crownOpen;
+      const needsBridge=link===Descent[0] && !r.planks;
+      if(barred){
+        hint=link===CrownGate[0]?'Locked from inside · Cross the upper wooden walk':'F · Raise the Crown Gate';
+        if(use && link===CrownGate[1]){
+          r.crownOpen=true;
+          this.crownMarker.destroy();
+          this.crownMarker=this.marker('crystals',link);
+          UI.banner('Crown Gate opened');
+          this.shake(9);
+          this.persist();
+          return this.updatePrompt();
+        }
+      } else if(needsBridge)hint='Lower the wooden bridge at the nearby winch first';
+      else hint='F · '+link.label;
+      if(use && !barred && !needsBridge){
         this.travel(link.to);
         UI.banner(this.area.name);
         this.persist();
@@ -452,7 +513,20 @@ const CampaignUI = {
     $('#play').textContent = save ? 'New campaign' : 'Enter World 2';
     $('#play').classList.toggle('hot', !save);
     $('#cont').hidden = $('#contt').hidden = !save;
-    if (save) $('#contt').textContent = 'Checkpoint · ' + Watches[save.checkpoint].name;
+    if (save) $('#contt').textContent = (save.completed?'Bishop defeated · ':'Checkpoint · ') + Watches[save.checkpoint].name;
+  },
+  victory(){
+    const w=this.w;
+    w.paused=true; w.keys={}; w.mouse.l=false;
+    this.mode='end';
+    $('#endt').textContent='The Crownspan is yours';
+    $('#stats').textContent='Bone Bishop defeated · '+w.run.kills+' slain · '+Math.floor(w.run.time/60)+' min';
+    $('#again').textContent='Explore the gallery';
+    $('#again').onclick=()=>this.resume();
+    $('#hearth2').hidden=false;
+    $('#hearth2').textContent='Return to title';
+    $('#hearth2').onclick=()=>{this.mode='title';this.title();this.show('title');};
+    this.show('end');
   },
   died() {
     this.w.persist();

@@ -1,4 +1,4 @@
-// First exploration test. Tile coordinates stay inside the shared 30 x 30 grid.
+// The inner ward beyond the Crown Gate.
 // The gate at the south bridge opens only from the far (east) bank.
 const Crossing = {
   name: 'The Ashen Crossing',
@@ -56,25 +56,41 @@ function buildCrossing(run) {
 // The original watch indices are kept for saves from before the bridge.
 const Highroad = {
   name:'The Crownspan',
+  // x-y runs along each span, x+y across it. The player starts on the near deck.
+  winch:{x:5.5,y:34.5}, landing:{x:12.5,y:41.5},
+  upper:30, lower:-29,
   shrines:[{name:'Pilgrim’s Rest',x:5.5,y:48.5},{name:'Chain Tower',x:26.5,y:25.5}],
   chests:[
     {id:'runeforge',x:4.5,y:46.5,tier:1,pool:['focusRune','twinRune','bendRune']},
     {id:'pilgrim',x:8.5,y:45.5,tier:1, pool:["bow","sword","mace","axe"]},
-    {id:'balcony',x:14.5,y:34.5,tier:1, pool:["rune","feather","moon","bell"]},
-    {id:'chain',x:29.5,y:27.5,tier:1, pool:["staff","axe","mace","bow"]},
-    {id:'sentry',x:40.5,y:10.5,tier:1, pool:['moon','bell','feather','rune','twinRune','bendRune']},
-    {id:'crown',x:46.5,y:10.5,tier:2, pool:["bow","sword","staff","axe","mace"]},
+    {id:'balcony',x:17.5,y:37.5,tier:1, pool:["rune","feather","moon","bell"]},
+    {id:'chain',x:29.5,y:26.5,tier:1, pool:["staff","axe","mace","bow"]},
+    {id:'sentry',x:24.5,y:15.5,tier:1, pool:['moon','bell','feather','rune','twinRune','bendRune']},
+    {id:'crown',x:35.5,y:5.5,tier:2, pool:["bow","sword","staff","axe","mace"]},
   ],
   pockets: [
     // Rush the bow, then screen a ranged pair, then pin the player behind a golem.
     [['imp',11,42],['skel',13,42],['arch',13,39]],
     [['skel',19,34],['craw',18,36],['imp',20,35],['cult',20,32],['arch',22,32]],
     [['brute',33,20],['arch',34,17],['arch',36,19]],
-    [['wraith',42,12],['skel',43,11],['brute',44,10],['cult',44,8],['arch',46,9]],
+    [['wraith',42,12],['skel',43,11],['brute',44,10],['cult',44,8],['arch',45,9]],
+    [['craw',31,8],['arch',29,9],['skel',30,10]],
+    [['brute',22,17],['arch',20,18],['imp',19,21]],
+    [['imp',12,26],['skel',13,27],['arch',10,28],['cult',11,29]],
+  ],
+};
+const Underworks = {
+  name:'The Hanging Walk',
+  shrines:[{name:'Trestle Fire',x:10.5,y:39.5}],
+  chests:[],
+  pockets:[
+    [['skel',17,33],['arch',17,31],['imp',19,32]],
+    [['brute',27,28],['wraith',26,27],['arch',29,27]],
+    [['skel',36,19],['arch',35,17],['cult',38,18]],
   ],
 };
 const Shore = {
-  name:'Lake of Bells',
+  name:'Bellwater Swamp',
   shrines:[{name:'Sunken Quay',x:25.5,y:34.5},{name:'Abbey Steps',x:43.5,y:13.5}],
   chests:[
     {id:'quay',x:29.5,y:37.5,tier:2, pool:["bow","sword","staff","mace"]},
@@ -120,8 +136,8 @@ function buildArmory(start){
     ox:3,oy:4,w:19,h:18,doors:[door],urns:[],
     decor:[8,11,15,18].flatMap(i=>[-1,1].map(s=>({k:'candle',x:i+s+.5,y:i-s+.5})))};
 }
-const Regions = {bridge:Highroad, shore:Shore, crossing:Crossing};
-const Watches = [Crossing,Highroad,Shore,Armory].flatMap(area=>area.shrines.map(s=>({...s,area})));
+const Regions = {bridge:Highroad, shore:Shore, crossing:Crossing, under:Underworks};
+const Watches = [Crossing,Highroad,Shore,Armory,Underworks].flatMap(area=>area.shrines.map(s=>({...s,area})));
 const Caches = Object.values(Regions).flatMap(a=>a.chests);
 const CampaignWeapons = new Set(Caches.flatMap(c=>c.pool).filter(k=>WEAPONS[k]));
 function passage(a,x,y,b,u,v,forward,back) {
@@ -129,21 +145,61 @@ function passage(a,x,y,b,u,v,forward,back) {
   first.to=last; last.to=first;
   return [first,last];
 }
-const Passages = [
-  ...passage(Highroad,48.5,5.5,Crossing,5.5,19.5,'Enter the Crown Gate','Return to the Crownspan'),
-  ...passage(Highroad,25.5,30.5,Shore,26.5,37.5,'Descend to the Lake of Bells','Ride up to the Crownspan'),
-  ...passage(Shore,46.5,11.5,Crossing,23.5,19.5,'Climb to East Watch','Descend to the abbey'),
-];
+const CrownGate=passage(Highroad,45.5,8.5,Crossing,5.5,19.5,'Enter the Crown Gate','Return to the Crownspan');
+const Descent=passage(Highroad,3.5,37.5,Underworks,6.5,42.5,'Descend to the Hanging Walk','Climb to the west span');
+const Lift=passage(Shore,46.5,11.5,Crossing,6.5,16.5,'Ride the lift behind the gate','Ride down to Bellwater');
+const Steps=passage(Underworks,42.5,15.5,Shore,26.5,37.5,'Descend into Bellwater','Climb to the Hanging Walk');
+const Passages=[...CrownGate,...Descent,...Lift,...Steps];
 
-function openMap(area,start) {
+// A three-tile-wide zigzag in grid space makes a straight wooden walkway on screen.
+function layPlanks(g,d){
+  const cells=[];
+  for(let y=2;y<MAP_H-2;y++)for(let x=2;x<MAP_W-2;x++){
+    if(x+y>=42 && x+y<=50 && Math.abs(x-y-d)<=1){
+      g[y][x]=T.FLOOR;
+      cells.push([x,y]);
+    }
+  }
+  return cells;
+}
+
+function openMap(area,start,run={}) {
   const g=Array.from({length:MAP_H},()=>Array(MAP_W).fill(T.WALL));
   const rect=(x,y,w,h)=>{for(let j=y;j<y+h;j++)g[j].fill(T.FLOOR,x,x+w);};
-  const props=[], decor=[];
+  const props=[], decor=[], rubble=[], timber=[];
   if(area===Highroad){
-    for(let x=3;x<=50;x++) for(let y=3;y<=50;y++)
-      if(Math.abs(x+y-53)<=3) g[y][x]=T.FLOOR;
-    for(const box of [[3,44,7,7],[13,33,6,8],[23,23,9,10],[37,9,6,8],[44,3,7,9]]) rect(...box);
-    for(let i=7;i<=45;i+=4)for(const d of [-3,3])decor.push({k:'candle',x:i+.5,y:53.5-i+d});
+    for(let x=2;x<=50;x++)for(let y=2;y<=50;y++){
+      const d=x-y, s=x+y;
+      if((Math.abs(s-53)<=3 && d>=-46 && d<=38) ||
+         (Math.abs(s-39)<=3 && d>=-35 && d<=34))g[y][x]=T.FLOOR;
+    }
+    rect(3,44,7,7);
+    rect(2,33,6,6);
+    rect(23,23,9,10);
+    rect(42,6,6,6);
+    // Alternating cave-ins force a turn around each pile, leaving the centre navigable.
+    for(const [x,y,side] of [[15,36,-1],[22,33,1],[31,20,-1],[38,17,1],
+      [30,11,1],[26,11,-1],[18,23,1],[13,24,-1],[9,32,1]]){
+      for(const [dx,dy] of [[0,0],[side,0],[0,side],[-1,1],[1,-1],[-side,0],[-side,-side]]){
+        const u=x+dx,v=y+dy;
+        if(g[v][u]!==T.FLOOR)continue;
+        g[v][u]=T.PROP;
+        rubble.push([u,v]);
+      }
+    }
+    for(const d of [Highroad.upper,...(run.planks?[Highroad.lower]:[])])
+      timber.push(...layPlanks(g,d));
+    for(const [x,y] of [[8,48],[17,39],[25,25],[32,24],[39,12],[43,10],[35,4],[32,5],[25,16],[17,20],[8,30],[3,36]])
+      decor.push({k:'candle',x:x+.5,y:y+.5});
+  } else if(area===Underworks){
+    // Three suspended maintenance platforms and two opposite doglegs.
+    for(const box of [[5,37,8,8],[10,35,6,4],[13,30,8,8],[20,31,7,3],[24,24,8,9],
+      [29,21,5,5],[31,16,9,8],[37,14,8,5]])rect(...box);
+    for(const [x,y] of [[6,40],[12,37],[16,35],[20,31],[24,33],[29,25],[32,22],[36,20],[41,16]])
+      decor.push({k:'candle',x:x+.5,y:y+.5});
+    for(const [x,y] of [[8,42],[14,32],[19,36],[26,30],[30,26],[34,21],[38,17],[43,17]]){
+      props.push({k:'pillar',x:x+.5,y:y+.5});g[y][x]=T.PROP;
+    }
   } else {
     // Two loops around the water. A narrow, broken pier leads to the bell tower.
     for(const box of [[22,32,10,8],[14,36,9,4],[12,37,5,7],[6,39,9,9],
@@ -158,7 +214,7 @@ function openMap(area,start) {
       decor.push({k:'candle',x:x+.5,y:y+.5});
   }
   for(const s of area.shrines)props.push({k:'brazier',x:s.x-1.5,y:s.y});
-  return {g,start,n:area.name,area,props,decor,doors:[],urns:[],ox:2,oy:2,w:50,h:50,F:{n:area.name,tint:0xd6e8fa}};
+  return {g,start,n:area.name,area,props,decor,rubble,timber,gateOpen:run.crownOpen,doors:[],urns:[],ox:2,oy:2,w:50,h:50,F:{n:area.name,tint:0xd6e8fa}};
 }
 
 if(runePractice) CampaignWeapons.add('pick');

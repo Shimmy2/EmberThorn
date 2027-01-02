@@ -33,7 +33,7 @@ function boot(search, storage = new Map()) {
     vm.runInContext(read(file),ctx,{filename:file});
   }
   vm.runInContext('ART["p-fire"] = ART["p-soul"] = ART.bars = ART["p-arrow"] = ART["p-frost"] = {ox:.5,oy:.5,s:1}', ctx);
-  const api=vm.runInContext('({world,World,CampaignWorld,UI,Save,Meta,Pack,makeItem,Armory,Crossing,Highroad,Shore,Passages,Caches,Watches,CubeHUD,RuneLinks,CampaignWeapons,MAP_W,Sound})',ctx);
+  const api=vm.runInContext('({world,World,CampaignWorld,UI,Save,Meta,Pack,makeItem,Armory,Crossing,Highroad,Shore,Underworks,Passages,Caches,Watches,CubeHUD,RuneLinks,CampaignWeapons,MAP_W,Sound})',ctx);
   const {world:w,UI}=api;
   function drawable() {
     const obj = new Proxy({}, {get:(target,key)=>target[key] ?? (()=>obj)});
@@ -109,6 +109,9 @@ test('World 2 supports a long route, a one-way unlock, a cache and a checkpoint 
   assert.equal(w.ents.length,remaining);
   assert.equal(w.boss,null);
   for (const d of Crossing.arena.doors) assert.equal(w.wallAt(d.x,d.y),false);
+  assert.equal(UI.mode,'end');
+  assert.equal(Save.read().completed,true);
+  find('#again').onclick();
   use(14.5,4.5); choose();
   assert.ok(Pack.find(rewards.treasure,'stash'));
   use(23.5,6.5); choose();
@@ -251,11 +254,11 @@ test('campaign death resets a sealed arena and patrols, kills never roll loot',(
 });
 
 test('all outdoor encounters, passages and randomized caches are reachable',()=>{
-  const {world:w,Pack,Highroad,Shore,Passages,Watches,Caches,MAP_W,find}=boot('?world=2');
+  const {world:w,Pack,Highroad,Shore,Underworks,Passages,Watches,Caches,MAP_W,find}=boot('?world=2');
   startBridge(w,find,Pack);
   assert.equal(w.area,Highroad);
   assert.equal(Caches.length,16);
-  for(const area of [Highroad,Shore]){
+  for(const area of [Highroad,Underworks,Shore]){
     w.travel(Watches.find(s=>s.area===area));
     for(const point of [...area.chests,...w.ents,...w.links,...area.shrines]){
       const {x,y}=point;
@@ -271,7 +274,7 @@ test('all outdoor encounters, passages and randomized caches are reachable',()=>
 });
 
 test('one choice persists, leaving a chest does not reroll, travel preserves kills until rest',()=>{
-  const {world:w,find,UI,Save,Pack,Passages,Highroad,Shore,Crossing}=boot('?world=2');
+  const {world:w,find,UI,Save,Pack,Passages,Highroad,Shore,Underworks,Crossing}=boot('?world=2');
   startBridge(w,find,Pack);
   function use({x,y}){Object.assign(w.p,{x,y}); w.updatePrompt(true);}
   const c=Highroad.chests.find(c=>c.id==='pilgrim');
@@ -293,24 +296,41 @@ test('one choice persists, leaving a chest does not reroll, travel preserves kil
   w.kill(w.ents[0]);
   const count=w.ents.length;
   w.p.hp=55;
+  use(Passages[0]);
+  assert.equal(w.area,Highroad);
+  assert.match(w.prompt,/Locked/);
+  use(Highroad.landing);
+  assert.equal(w.run.planks,false);
   use(Passages[2]);
-  assert.equal(w.area,Shore);
+  assert.equal(w.area,Highroad);
+  use(Highroad.winch);
+  assert.equal(w.run.planks,true);
+  use(Passages[2]);
+  assert.equal(w.area,Underworks);
   assert.equal(w.p.hp,55);
-  use(Passages[4]);
-  assert.equal(w.area,Shore);
   use(Passages[3]);
   assert.equal(w.ents.length,count);
-  use(Passages[0]);
-  assert.equal(w.area,Crossing);
-  use(Passages[5]);
+  use(Passages[2]);
+  use(Passages[6]);
   assert.equal(w.area,Shore);
   use(Shore.shrines[0]);
   assert.ok(Save.load());
   assert.equal(w.area,Shore);
   use(Passages[4]);
   assert.equal(w.area,Crossing);
+  assert.equal(w.run.crownOpen,false);
   use(Passages[1]);
+  assert.equal(w.run.crownOpen,true);
+  assert.equal(w.area,Crossing);
+  assert.ok(Save.load());
+  assert.equal(w.run.crownOpen,true);
+  assert.equal(w.run.planks,true);
+  use(Passages[4]);
+  use(Passages[1]);
+  assert.equal(w.area,Highroad);
   assert.equal(w.ents.length,count+1);
+  use(Passages[0]);
+  assert.equal(w.area,Crossing);
 });
 
 test('campaign patrols hit harder and move slower without shortening attack tells or stacking on rest',()=>{
@@ -376,7 +396,7 @@ test('bridge fights engage in groups of three, five and a golem with staggered a
   scan();
   assert.equal(awake(),5);
   assert.ok(group(1).every(e=>e.awake));
-  Object.assign(w.p,{x:31.5,y:22.5});
+  Object.assign(w.p,{x:33.5,y:21.5});
   scan();
   assert.equal(awake(),8);
   const [tank,a,b]=group(2);
@@ -1199,4 +1219,60 @@ test('compact stash saves repack without touching equipped items or rune charges
   assert.equal(Pack.find('sword').gy,1);
   assert.equal(Pack.find('sword').chargedRunes.length,1);
   for(const item of Pack.items)assert.equal(Pack.hits(item,item.gx,item.gy)?.length,0);
+});
+
+test('walk both spans, lower the shortcut, descend and unlock the Crown Gate from the lift',()=>{
+  const {world:w,find,Pack,Save,Highroad,Passages,MAP_W,emit,Crossing}=boot('?world=2');
+  startBridge(w,find,Pack);
+  const index=p=>Math.floor(p.y)*MAP_W+Math.floor(p.x);
+  // Walk each tile in 0.1-unit steps with the same radius and collision checks as gameplay.
+  function walkTo(point){
+    w.findPaths();
+    let i=index(point);
+    const length=w.flow[i], route=[];
+    assert.ok(length>=0,'reachable '+point.x+','+point.y);
+    while(w.flow[i]>0){
+      route.push(i);
+      i=[i-1,i+1,i-MAP_W,i+MAP_W].find(n=>w.flow[n]===w.flow[i]-1);
+    }
+    for(const cell of route.reverse()){
+      const x=cell%MAP_W+.5, y=Math.floor(cell/MAP_W)+.5;
+      const dx=(x-w.p.x)/10, dy=(y-w.p.y)/10;
+      for(let j=0;j<10;j++)w.walk(w.p,dx,dy);
+      assert.ok(Math.hypot(w.p.x-x,w.p.y-y)<.001,'walk to '+x+','+y);
+    }
+    return length;
+  }
+  const use=point=>{walkTo(point);w.updatePrompt(true);};
+  const long=w.flow[index(Highroad.winch)];
+  assert.ok(long>110);
+  assert.ok(w.map.rubble.every(([x,y])=>w.wallAt(x+.5,y+.5)));
+  // Removing the upper crossing must disconnect the two spans.
+  for(const [x,y] of w.map.timber)w.g[y][x]=1;
+  w.findPaths();
+  assert.equal(w.flow[index(Highroad.winch)],-1);
+  w.respawn();
+  use(Passages[0]);
+  assert.equal(w.area,Highroad);
+  walkTo(Highroad.winch);
+  emit('keydown',{code:'KeyF'});
+  emit('keyup',{code:'KeyF'});
+  w.step(.01);
+  assert.ok(w.run.planks);
+  assert.doesNotMatch(w.prompt,/Lower the planks/);
+  assert.ok(Save.load());
+  assert.ok(walkTo(Highroad.winch)<long/3);
+  use(Passages[2]);
+  use(Passages[6]);
+  use(Passages[4]);
+  assert.equal(w.area,Crossing);
+  use(Passages[1]);
+  assert.ok(w.run.crownOpen);
+  use(Passages[1]);
+  assert.equal(w.area,Highroad);
+  assert.equal(w.map.gateOpen,true);
+  use(Passages[0]);
+  walkTo({x:10.5,y:7.5});
+  w.enterArena();
+  assert.ok(w.boss);
 });

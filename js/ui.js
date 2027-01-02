@@ -21,7 +21,11 @@ const BaseUI = {
       else if (this.mode === 'pack') { if (c === 'KeyI' || c === 'Escape') { e.preventDefault(); return this.pack(false); } const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[c]; if (d && this.sel) { e.preventDefault(); this.tryMove(this.sel, this.sel.gx + d[0], this.sel.gy + d[1], this.sel.bag); } }
       else if (this.mode === 'draft' && c === 'KeyI' && world.chest) { this.mode = 'play'; this.pack(true); } else if (this.mode === 'draft' && /^Digit[123]$/.test(c)) $('#opts').children[c[5] - 1]?.click(); else if (this.mode === 'pause' && c === 'Escape') this.resume();
     });
-    addEventListener('keyup', e => { world.keys[e.code] = false; });
+    addEventListener('keyup', e => {
+      // CampaignWorld consumes F once per step, including taps between frames.
+      if(campaignMode && e.code==='KeyF')return;
+      world.keys[e.code] = false;
+    });
     $('#play').onclick = () => { if (Save.read() && !this.sure) { this.sure = true; $('#play').textContent = 'Replace the saved run?'; return; } this.sure = false; Sound.start(); this.w.newRun(); this.begin(); };
     $('#cont').onclick = () => { Sound.start(); if (Save.load()) { this.first = false; this.resume(); this.refresh(); this.toast('Welcome back'); } else this.title(); };
     $('#save').onclick = () => { $('#savet').textContent = Save.write() ? 'Saved. You can close the game, and choose Continue next time.' : this.w.run.coop ? 'A run with a friend cannot be saved.' : 'Your browser did not let the game save.'; }; $('#hearthB').onclick = () => this.hearth('title'); $('#hearth2').onclick = () => this.hearth('end'); $('#hback').onclick = () => { this.show(this.from); };

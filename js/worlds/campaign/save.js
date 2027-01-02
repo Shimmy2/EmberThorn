@@ -19,7 +19,7 @@ const CampaignSave = {
     const data = {
       version: 1, checkpoint, shortcut, kills, time, embers,
       practiceWeapons: runePractice ? 2 : undefined,
-      opened:w.run.opened, stairs:w.run.stairs, rewards: w.run.rewards,
+      opened:w.run.opened, planks:w.run.planks, crownOpen:w.run.crownOpen, completed:w.run.completed, rewards: w.run.rewards,
       pack: Pack.items.map(({k,lv,xp,evo,gx,gy,bag,turn,runeCharge,chargedRunes,copyRank}) => ({
         k,lv,xp,evo,gx,gy,bag,turn,runeCharge,copyRank,
         sources:chargedRunes?.map(r=>Pack.items.indexOf(r)),
@@ -58,7 +58,7 @@ const CampaignSave = {
     });
     if (runePractice && data.practiceWeapons!==2) w.addPracticeWeapons(data.practiceWeapons ? ['pick'] : CampaignWeapons);
     w.run = w.initialState();
-    for (const key of ['checkpoint','shortcut','stairs','kills','time','embers']) {
+    for (const key of ['checkpoint','shortcut','planks','crownOpen','completed','kills','time','embers']) {
       if (typeof data[key] === typeof w.run[key]) w.run[key] = data[key];
     }
     for (const {id,pool} of Caches) {
