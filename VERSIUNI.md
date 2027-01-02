@@ -4,6 +4,11 @@ Fiecare versiune pusă online primește un număr, iar pe GitHub are un commit c
 
 Cum crește numărul: o schimbare mică mărește ultima cifră (v0.1.2, v0.1.3). Una mare, cum ar fi niveluri sau sisteme noi, trece la v0.2.
 
+## v0.2.0 (2 ianuarie 2027)
+- Jocul nou, în 3D, în folderul `3d/`: patru etaje, patru boși, 21 de arme, seturi, bonduri și evoluții. Jocul 2D rămâne neschimbat.
+- Co-op fără cont: unul face o cameră, celălalt intră cu linkul sau cu codul de 5 semne.
+- Fiecare cameră are luptă și o singură recompensă.
+
 ## v0.1.7 (1 ianuarie 2027)
 - Vindecarea din lovituri (lifesteal) dă cel mult 3 viață pe secundă, cu toate armele la un loc. Înainte nu avea limită.
 

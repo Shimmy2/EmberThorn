@@ -1,5 +1,9 @@
 # Emberthorn
 
+**Jocul nou, în 3D, e în folderul `3d/`** și se joacă la https://shimmy2.github.io/EmberThorn/, fără cont, și în doi. Detalii în [3d/README.md](3d/README.md). Pagina se ia din ramura `gh-pages`, care e o copie a folderului `3d/`.
+
+Mai jos e descris jocul vechi, 2D.
+
 Joc 2D de acțiune în browser. Deschide `index.html` cu dublu click (Chrome, Edge sau Firefox). Nu trebuie instalat nimic și merge fără internet.
 
 ## Cum se joacă
