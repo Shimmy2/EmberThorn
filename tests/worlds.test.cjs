@@ -343,9 +343,9 @@ test('campaign patrols hit harder and move slower without shortening attack tell
   const base=World.prototype.mob.call(w,'skel',5,48);
   for(let i=0;i<2;i++){
     const enemy=w.ents.find(e=>e.k==='skel' && e.patrol);
-    assert.equal(enemy.max,2*Math.round(base.max*1.1));
+    assert.equal(enemy.max,2.5*(2*Math.round(base.max*1.1)));
     assert.equal(enemy.hp,enemy.max);
-    assert.equal(enemy.dmg,base.dmg*1.3);
+    assert.ok(Math.abs(enemy.dmg-base.dmg*1.3*1.25)<1e-8);
     assert.equal(enemy.d.spd,base.d.spd*1.1*.8);
     assert.equal(enemy.d.wind,base.d.wind);
     w.respawn();
@@ -354,8 +354,8 @@ test('campaign patrols hit harder and move slower without shortening attack tell
   w.respawn();
   Object.assign(w.p,{x:10.5,y:7.5});
   w.enterArena();
-  assert.equal(w.boss.max,1430);
-  assert.equal(w.boss.dmg,20);
+  assert.equal(w.boss.max,1430*2.5);
+  assert.equal(w.boss.dmg,20*1.25);
 });
 
 test('campaign sight reaches eight tiles and covers bow range when attacking',()=>{

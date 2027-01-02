@@ -14,7 +14,7 @@ class CampaignWorld extends World {
   }
 
   bake(m) {
-    this.below=this.water=this.spire=this.crown=this.mist=this.car=null;
+    this.below=this.water=this.spire=this.mist=this.car=null;
     for(const key of ['water','quays','span','spire','mist','car']) if(this.textures.exists(key))this.textures.remove(key);
     if(!m.area) return super.bake(m);
     paintVista(this,m);
@@ -32,19 +32,8 @@ class CampaignWorld extends World {
         this.below.x=-2040*s+this.cam.x*(1-s);
         this.below.y=(1-s)*this.cam.y+(sky?370:130);
         if(this.spire){
-          this.spire.x=this.below.x+3720*s-240;
-          this.spire.y=this.below.y+1392*s-1120;
-          if(this.crown){
-            // Keep the crossing clear as the player approaches the planks.
-            const clearance=clamp((Math.abs(this.cam.x-Highroad.upper*48)-90)/250,0,1);
-            const alpha=clearance*clamp((this.cam.y-1050)/130,0,1)*clamp((1500-this.cam.y)/180,0,1);
-            this.crown.setVisible(alpha>0);
-            if(alpha>0){
-              const h=Math.round(1170-this.spire.y);
-              this.crown.setPosition(this.spire.x,this.spire.y).setAlpha(alpha);
-              this.crown.setCrop(0,0,2440,h);
-            }
-          }
+          this.spire.x=this.below.x+3720*s-240*this.spire.scaleX;
+          this.spire.y=this.below.y+1392*s-1120*this.spire.scaleY;
         }
         this.mist.x=-2400+this.cam.x*.48+(this.calm?0:Math.sin(t*.075)*95);
         this.mist.y=-1300+this.cam.y*.52;
@@ -157,8 +146,8 @@ class CampaignWorld extends World {
       // Apply after region scaling. Preserve attack tells and the shared World 1 definitions.
       e.d={...e.d, spd:e.d.spd*1.1*.8};
       if(e.d.lunge) e.d.lunge*=.8;
-      e.hp=e.max=2*Math.round(e.max*1.1);
-      e.dmg*=1.3;
+      e.hp=e.max=5*Math.round(e.max*1.1);
+      e.dmg*=1.625;
     }
     return e;
   }
@@ -196,8 +185,8 @@ class CampaignWorld extends World {
     const b = this.boss = this.mob('bishop', 14.5, 7.5);
     // Keep the fight inside the gallery. The original blink and summons use the whole map.
     b.d = {...b.d, spd:b.d.spd*.8, moves:['fan','ring','rain']};
-    b.hp = b.max = 1430;
-    b.dmg = 20;
+    b.hp = b.max = 3575;
+    b.dmg = 25;
     b.awake = true;
     b.state = 'rest';
     b.t = 1.5;

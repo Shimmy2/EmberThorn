@@ -10,10 +10,6 @@ function paintVista(w,m) {
       w.textures.addCanvas(name,c);
       const sprite=w.add.image(x,y,name).setOrigin(0).setDepth(depth).setScale(scale);
       if(name==='quays' && suspended) w.below=sprite;
-      // The spire rises between the decks. Reuse its texture above the distant stonework.
-      if(high && name==='spire'){
-        w.crown=w.add.image(x,y,name).setOrigin(0).setDepth(1010).setVisible(false);
-      }
       if(['water','mist','spire','car'].includes(name)) w[name]=sprite;
     });
     return q;
@@ -173,7 +169,8 @@ function paintVista(w,m) {
     q.globalCompositeOperation='source-atop';
     q.fillStyle='#456e7848';q.fillRect(-2040,0,4080,2600);
     if(!climb){
-      const c=layer('spire',2440,1140,0,0,-100003.8);
+      // Always behind the span, including the far deck. Only gaps reveal the spire.
+      const c=layer('spire',2440,1140,0,0,-100003.8,high ? .84 : 1);
       c.translate(240,1120);
       for(const h of [-692,-684,-656]){
         c.strokeStyle='#162435';c.lineWidth=4;c.beginPath();c.moveTo(0,h);c.lineTo(2200,h);c.stroke();
