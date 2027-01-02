@@ -548,7 +548,7 @@ test('campaign chests store duplicate weapons without upgrading or equipping the
 test('full Stash keeps the chest available even when the Cube has room',()=>{
   const {world:w,Pack,makeItem,find,Highroad}=boot('?world=2');
   startBridge(w,find,Pack);
-  for(let i=0;i<6;i++)assert.equal(Pack.add(makeItem('bow'),['stash']),'stash');
+  for(let i=0;i<12;i++)assert.equal(Pack.add(makeItem('sword'),['stash']),'stash');
   const c=Highroad.chests.find(c=>c.id==='pilgrim');
   Object.assign(w.p,c);
   w.updatePrompt(true);
@@ -557,7 +557,7 @@ test('full Stash keeps the chest available even when the Cube has room',()=>{
   assert.ok(w.caches.has(c));
   assert.equal(w.run.opened.includes(c.id),false);
   assert.equal(Pack.war.length,1);
-  Pack.remove(Pack.find('bow','stash'));
+  for(let i=0;i<3;i++)Pack.remove(Pack.find('sword','stash'));
   assert.ok(w.claim(choice));
   assert.equal(Pack.war.length,1);
   assert.ok(Pack.find(choice.k,'stash'));
@@ -1156,4 +1156,47 @@ test('practice war pick rotates through four L shapes and accepts a rune inside 
   assert.ok(Save.write() && Save.load());
   assert.equal(Pack.items.filter(it=>it.k==='pick').length,1);
   assert.equal(boot('?world=2').CampaignWeapons.has('pick'),false);
+});
+
+test('stash and Cube share every weapon silhouette and orientation across saves',()=>{
+  const {Pack,find,Save,CampaignWeapons}=boot('?world=2&runes=1');
+  find('#play').onclick();
+  for(const key of CampaignWeapons){
+    const item=Pack.find(key,'stash');
+    assert.equal(Pack.hits(item,item.gx,item.gy).length,0);
+    for(let turn=0;turn<4;turn++){
+      const rotated={...item,turn};
+      assert.deepEqual(Pack.size(rotated,'stash'),Pack.size(rotated,'war'));
+    }
+  }
+  const blade=Pack.find('sword');
+  assert.ok(Pack.send(blade,'war'));
+  blade.turn=1;
+  assert.ok(Pack.move(blade,0,3));
+  assert.ok(Pack.send(blade,'stash'));
+  assert.ok(Save.write() && Save.load());
+  const restored=Pack.find('sword','stash');
+  assert.equal(restored.turn,1);
+  assert.equal(Pack.size(restored).w,6);
+  assert.equal(Pack.size(restored).h,1);
+});
+
+test('compact stash saves repack without touching equipped items or rune charges',()=>{
+  const {Pack,find,Save,storage,RuneLinks}=boot('?world=2&runes=1');
+  find('#play').onclick();
+  assert.ok(Pack.move(Pack.find('sword'),2,1,'war'));
+  assert.ok(Pack.move(Pack.find('focusRune'),1,2,'war'));
+  RuneLinks.tick(6);
+  assert.ok(Save.write());
+  const data=Save.read();
+  const mace=data.pack.find(it=>it.k==='mace'), axe=data.pack.find(it=>it.k==='axe');
+  Object.assign(mace,{gx:4,gy:0});
+  Object.assign(axe,{gx:5,gy:0});
+  storage.set(Save.KEY,JSON.stringify(data));
+  assert.ok(Save.load());
+  assert.equal(Pack.items.length,12);
+  assert.equal(Pack.war.length,2);
+  assert.equal(Pack.find('sword').gy,1);
+  assert.equal(Pack.find('sword').chargedRunes.length,1);
+  for(const item of Pack.items)assert.equal(Pack.hits(item,item.gx,item.gy)?.length,0);
 });

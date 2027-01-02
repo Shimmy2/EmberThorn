@@ -70,7 +70,6 @@ if(campaignMode){
 const runePractice = campaignMode && new URLSearchParams(location.search).get('runes') === '1';
 // Test the L-shaped pick without changing the campaign chest pool.
 if (runePractice) {
-  BAGS.stash.w = 10;
   WEAPONS.pick={...WEAPONS.mace,n_:'War Pick',en:'Masterwork War Pick',evo:'pick',
     hold:[50,230,.32],t:'Drive the pointed head into one enemy.'};
 }
