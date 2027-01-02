@@ -1,3 +1,13 @@
+const CAMPAIGN_PARRY_WINDOW = .36;
+const CAMPAIGN_LUNGES = {
+  skel: { reach: 3.1, wind: .74, speed: 14, duration: .44 },
+  imp: { reach: 2.8, wind: .68, speed: 14, duration: .42 },
+  craw: { reach: 3.25, wind: .64, speed: 16, duration: .4 },
+  wraith: { reach: 3.4, wind: .74, speed: 15, duration: .44 },
+  brute: { reach: 2.8, wind: .92, speed: 12, duration: .5 },
+};
+const LUNGE_AIM_LOCK = .28;
+
 // Campaign-specific rules. World 1 still instantiates World directly.
 class CampaignWorld extends World {
   get enemySpeedScale() { return 1.04; }
@@ -100,15 +110,12 @@ class CampaignWorld extends World {
     });
     this.starter=this.area===Armory && !Pack.find('sword') ? this.marker('chest',Armory.chest) : null;
     this.area.pockets.forEach((group,index)=>{
-      let archers=0;
       group.forEach(([k,x,y],i)=>{
         const key=this.area.name+'-'+index+'-'+i;
         if(this.defeated.has(key)) return;
         const e=this.mob(k,x+.5,y+.5);
         e.patrol=key;
         e.group=index;
-        // Offset archer shots so a single sidestep won't evade both volleys.
-        if(k==='arch') e.d.wind+=.38*archers++;
       });
     });
     this.links=Passages.filter(l=>l.area===this.area);
@@ -148,7 +155,14 @@ class CampaignWorld extends World {
     if (!e.d.boss && !e.d.urn) {
       // Apply after region scaling. Preserve attack tells and the shared World 1 definitions.
       e.d={...e.d, spd:e.d.spd*1.1*this.enemySpeedScale};
-      if(e.d.lunge) e.d.lunge*=this.enemySpeedScale;
+      const lunge=CAMPAIGN_LUNGES[k];
+      if(lunge){
+        e.campaignLunge=lunge;
+        e.d.reach=lunge.reach;
+        e.d.wind=lunge.wind;
+        e.d.lunge=lunge.speed;
+        e.d.slam=undefined;
+      }
       e.hp=e.max=10*Math.round(e.max*1.1);
       e.dmg*=1.625;
     }
@@ -183,22 +197,46 @@ class CampaignWorld extends World {
         }
         continue;
       }
+      if(e.state==='lunge' && e.campaignLunge){
+        e.in.rotation=e.dir*.42;
+        if(e.a)e.a.rotation=e.dir*.28;
+        continue;
+      }
       if(e.state!=='wind' || e.freeze>0)continue;
-      const f=clamp(1-e.t/e.d.wind,0,1), ready=e.t<=.2;
+      const f=clamp(1-e.t/e.d.wind,0,1);
+      const ready=e.t<=(e.campaignLunge?LUNGE_AIM_LOCK:.2);
       const color=ready?0xfff2ae:0xff613e;
-      // Lean back as the attack loads, then snap forward on release.
-      e.in.rotation=e.dir*(-.34*f+.18*Math.pow(f,8));
+      // Lift the weapon as the enemy plants its feet, then hold the pose until release.
+      const raise=Math.min(1,f*2.7);
+      e.in.rotation=e.dir*(e.campaignLunge?-.31*raise:-.34*f+.18*Math.pow(f,8));
+      if(e.campaignLunge && e.a)e.a.rotation=-1.24*raise*e.dir;
       const r=ready?14:11;
       g.fillStyle(0x1a0e15,.95).fillCircle(x,top,r+3);
       g.lineStyle(3,color,1).beginPath().arc(x,top,r,-Math.PI/2,Math.PI*(2*f-.5),false).strokePath();
       g.fillStyle(color,1).fillRect(x-2,top-7,4,9).fillCircle(x,top+6,2);
       const floor=this.gfx0;
-      if(e.d.lunge || e.d.shoot){
-        const length=e.d.lunge?e.d.lunge*(e.d.lunge>9?.36:.32):e.d.reach;
-        const a=e.d.lunge||e.d.line?e.ta:Math.atan2(this.p.y-e.y,this.p.x-e.x);
-        const [u,v]=iso(e.x+length*Math.cos(a),e.y+length*Math.sin(a));
+      if(e.campaignLunge || e.d.shoot){
+        const lunge=e.campaignLunge;
+        const a=lunge||e.d.line?e.ta:Math.atan2(this.p.y-e.y,this.p.x-e.x);
+        const dx=Math.cos(a), dy=Math.sin(a);
+        let length=lunge?lunge.speed*lunge.duration:e.d.reach;
+        if(lunge){
+          for(let d=.25;d<length;d+=.25){
+            if(this.blocked(e.x+dx*d,e.y+dy*d,Math.min(e.d.r,.45))){
+              length=d-.25;
+              break;
+            }
+          }
+        }
+        const [u,v]=iso(e.x+length*dx,e.y+length*dy);
         floor.lineStyle(12,color,.18).lineBetween(x,y,u,v);
         floor.lineStyle(3,color,.9).lineBetween(x,y,x+(u-x)*f,y+(v-y)*f);
+        if(lunge){
+          const angle=Math.atan2(v-y,u-x);
+          const edgeX=Math.cos(angle)*15, edgeY=Math.sin(angle)*15;
+          floor.fillStyle(color,.84).fillTriangle(u,v,u-edgeX+edgeY*.54,v-edgeY-edgeX*.54,
+            u-edgeX-edgeY*.54,v-edgeY+edgeX*.54);
+        }
       }else if(!e.d.boss){
         const w=(e.d.slam||e.d.reach+.35)*96*Math.SQRT2;
         floor.fillStyle(color,.06+.1*f).fillEllipse(x,y,w,w/2);
@@ -285,10 +323,10 @@ class CampaignWorld extends World {
   parry(){
     const p=this.p;
     if(!p || p.dead>0 || this.paused || this.ride || p.dashT>0 || this.shieldCd>0)return;
-    this.shieldTime=.24;
+    this.shieldTime=CAMPAIGN_PARRY_WINDOW;
     this.shieldCd=.85;
     this.deflected=new Set();
-    this.ring(p.x,p.y,.85,0x92efff,.24);
+    this.ring(p.x,p.y,.85,0x92efff,CAMPAIGN_PARRY_WINDOW);
   }
 
   hurt(amt,src){
@@ -368,6 +406,56 @@ class CampaignWorld extends World {
     } else RuneLinks.burst(this,it,this.p.x,this.p.y,damage);
   }
 
+  aimLine(e, speed){
+    if(!e.campaignLunge)super.aimLine(e,speed);
+  }
+
+  strike(e, distance){
+    const lunge=e.campaignLunge;
+    if(!lunge)return super.strike(e,distance);
+    e.state='lunge';
+    e.t=lunge.duration;
+    e.lungeRemaining=lunge.speed*lunge.duration;
+    e.bit=false;
+    Sound.play('dash');
+  }
+
+  lungeStep(e, dt){
+    const lunge=e.campaignLunge;
+    if(!lunge)return super.lungeStep(e,dt);
+    const p=this.p, hitRadius=e.d.r+.55, wallRadius=Math.min(e.d.r,.45);
+    let remaining=Math.min(e.lungeRemaining,lunge.speed*dt);
+    while(remaining>1e-6){
+      if(hyp(p.x-e.x,p.y-e.y)<hitRadius && this.sees(e,p)){
+        e.bit=true;
+        this.hurt(e.dmg,e);
+        break;
+      }
+      const step=Math.min(remaining,.18);
+      const dx=Math.cos(e.ta)*step, dy=Math.sin(e.ta)*step;
+      if(this.blocked(e.x+dx,e.y+dy,wallRadius)){
+        e.lungeRemaining=0;
+        break;
+      }
+      const beforeX=e.x, beforeY=e.y;
+      this.walk(e,dx,dy);
+      if(e.x===beforeX && e.y===beforeY){
+        e.lungeRemaining=0;
+        break;
+      }
+      remaining-=step;
+      e.lungeRemaining-=step;
+    }
+    if(!e.bit && hyp(p.x-e.x,p.y-e.y)<hitRadius && this.sees(e,p)){
+      e.bit=true;
+      this.hurt(e.dmg,e);
+    }
+    if(e.state==='lunge' && (e.bit || e.t<=0 || e.lungeRemaining<1e-6)){
+      e.state='rest';
+      e.t=e.d.rest;
+    }
+  }
+
   think(e, dt) {
     if(e.stagger>0){
       e.stagger=Math.max(0,e.stagger-dt);
@@ -380,10 +468,16 @@ class CampaignWorld extends World {
       const sight = this.mouse.l ? 10 : 8;
       const distance=hyp(e.x-this.p.x,e.y-this.p.y);
       if (distance > sight || !this.sees(e,this.p)) return;
-      // Let the player finish a fight unless they push into the next formation.
-      if (distance>4 && this.ents.some(o=>o.awake && o.group!==e.group &&
-          hyp(o.x-this.p.x,o.y-this.p.y)<sight)) return;
+      // Proximity pulls one group at a time. Hitting a separate guard can still wake it.
+      if(e.group!==undefined && this.ents.some(other=>{
+        if(!other.awake || other.gone || other.group===undefined || other.group===e.group)return false;
+        const range=hyp(other.x-this.p.x,other.y-this.p.y);
+        return range<5 || (range<13 && this.sees(other,this.p));
+      }))return;
       this.wakeNear(e);
+    }
+    if(e.campaignLunge && e.state==='wind' && e.t>LUNGE_AIM_LOCK && !(e.freeze>0)){
+      e.ta=Math.atan2(this.p.y-e.y,this.p.x-e.x);
     }
     super.think(e,dt);
   }

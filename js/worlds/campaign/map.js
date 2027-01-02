@@ -15,8 +15,8 @@ const Crossing = {
   ],
   pockets: [
     // Watch defenders stay on their respective sides of the boss arena.
-    [['skel',7,11],['imp',6,10],['arch',8,7]],
-    [['brute',22,17],['arch',20,16],['arch',23,16]],
+    [['skel',7,11]],
+    [['brute',22,17],['arch',23,16]],
   ],
 };
 
@@ -75,19 +75,18 @@ const Highroad = {
     {id:'crown',x:35.5,y:5.5,tier:2, pool:["bow","sword","staff","axe","mace"]},
   ],
   pockets: [
-    // Rush the bow, then screen a ranged pair, then pin the player behind a golem.
-    [['imp',11,42],['skel',13,42],['arch',13,39]],
-    [['skel',19,34],['craw',18,36],['imp',20,35],['cult',20,32],['arch',22,32]],
-    [['brute',33,20],['arch',34,17],['arch',36,19]],
-    [['wraith',42,12],['skel',43,11],['brute',44,10],['cult',44,8],['arch',45,9]],
-    [['craw',31,8],['arch',29,9],['skel',30,10]],
-    [['brute',22,17],['arch',20,18],['imp',19,21]],
-    [['imp',12,26],['skel',13,27],['arch',10,28],['cult',11,29]],
-    // Flank patrols on the outer lanes.
-    [['skel',33,46],['imp',34,45],['arch',35,47]],
-    [['brute',48,33],['skel',51,32],['arch',49,31]],
-    [['craw',9,20],['wraith',10,18],['arch',12,19]],
-    [['imp',18,10],['skel',20,8],['arch',18,7]],
+    // Isolated sentries first, then a pair at the crossing and a rare trio at the gate.
+    [['imp',11,42]],
+    [['skel',19,34]],
+    [['brute',33,20],['arch',34,17]],
+    [['skel',43,11],['craw',42,12],['arch',45,9]],
+    [['craw',31,8]],
+    [['brute',22,17]],
+    [['skel',13,27],['arch',10,28]],
+    [['skel',33,46]],
+    [['brute',48,33]],
+    [['wraith',10,18]],
+    [['imp',18,10]],
   ],
 };
 const Underworks = {
@@ -95,9 +94,9 @@ const Underworks = {
   shrines:[{name:'Trestle Fire',x:10.5,y:39.5}],
   chests:[],
   pockets:[
-    [['skel',17,33],['arch',17,31],['imp',19,32]],
-    [['brute',27,28],['wraith',26,27],['arch',29,27]],
-    [['skel',36,19],['arch',35,17],['cult',38,18]],
+    [['skel',17,33]],
+    [['brute',27,28]],
+    [['skel',36,19],['cult',38,18]],
   ],
 };
 const Shore = {
@@ -113,15 +112,14 @@ const Shore = {
     {id:'spire',x:47.5,y:24.5,tier:1, pool:["moon","bell","feather","rune"]},
   ],
   pockets: [
-    // Quay, ferry, west tower, crypt, cloister, abbey, reef and east causeway.
-    [['craw',16,37],['craw',15,39],['arch',14,41]],
-    [['brute',10,41],['arch',7,43],['arch',10,45]],
-    [['imp',10,32],['imp',11,31],['wraith',9,30],['cult',7,28],['arch',11,27]],
-    [['brute',11,17],['skel',12,16],['arch',10,14],['cult',14,14]],
-    [['craw',26,15],['craw',28,16],['wraith',29,13],['cult',30,11],['arch',32,10]],
-    [['imp',44,22],['imp',45,23],['arch',47,25],['cult',43,25]],
-    [['brute',45,36],['arch',43,39],['arch',46,38]],
-    [['craw',35,35],['skel',36,37],['arch',38,35]],
+    [['craw',16,37]],
+    [['brute',10,41]],
+    [['wraith',9,30],['cult',7,28]],
+    [['skel',12,16]],
+    [['cult',30,11]],
+    [['imp',45,23],['arch',47,25]],
+    [['brute',45,36]],
+    [['skel',36,37]],
   ],
 };
 // A quiet approach before the first patrol. Append its checkpoint so older saves

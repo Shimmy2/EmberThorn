@@ -337,7 +337,7 @@ test('one choice persists, leaving a chest does not reroll, travel preserves kil
   assert.equal(w.area,Crossing);
 });
 
-test('campaign patrols gain double health and 30% speed without shortening attack tells or stacking on rest',()=>{
+test('campaign patrols gain double health and 30% speed with longer melee windups and stable stats on rest',()=>{
   const {world:w,Pack,World,find}=boot('?world=2');
   startBridge(w,find,Pack);
   const base=World.prototype.mob.call(w,'skel',5,48);
@@ -347,7 +347,7 @@ test('campaign patrols gain double health and 30% speed without shortening attac
     assert.equal(enemy.hp,enemy.max);
     assert.ok(Math.abs(enemy.dmg-base.dmg*1.3*1.25)<1e-8);
     assert.ok(Math.abs(enemy.d.spd-base.d.spd*1.1*.8*1.3)<1e-8);
-    assert.equal(enemy.d.wind,base.d.wind);
+    assert.ok(enemy.d.wind>base.d.wind);
     w.respawn();
   }
   w.run.checkpoint=0;
@@ -359,8 +359,8 @@ test('campaign patrols gain double health and 30% speed without shortening attac
   for(const k of ['craw','wraith']){
     const original=World.prototype.mob.call(w,k,8,8);
     const faster=w.mob(k,8,8);
-    assert.ok(Math.abs(faster.d.lunge-original.d.lunge*.8*1.3)<1e-8);
-    assert.equal(faster.d.wind,original.d.wind);
+    assert.ok(faster.d.lunge>original.d.lunge);
+    assert.ok(faster.d.wind>original.d.wind);
   }
   assert.equal(w.boss.dmg,20*1.25);
 });
@@ -388,37 +388,72 @@ test('campaign sight reaches eight tiles and covers bow range when attacking',()
   assert.equal(patrol.awake,true);
 });
 
-test('bridge fights engage in groups of three, five and a golem with staggered archers',()=>{
-  const {world:w,Pack,find}=boot('?world=2');
+test('campaign mostly uses solo guards, with mixed pairs and one gate trio',()=>{
+  const {world:w,Pack,find,Highroad,Underworks,Shore,Crossing}=boot('?world=2');
   startBridge(w,find,Pack);
+  const groups=[Highroad,Underworks,Shore,Crossing].flatMap(area=>Array.from(area.pockets));
+  assert.ok(groups.filter(g=>g.length===1).length>groups.length/2);
+  assert.equal(groups.filter(g=>g.length===3).length,1);
+  assert.ok(groups.every(g=>g.length<=3));
+  assert.ok(groups.filter(g=>g.length===2).every(g=>g.some(([k])=>['arch','cult'].includes(k)) &&
+    g.some(([k])=>!['arch','cult'].includes(k))));
   const group=i=>w.ents.filter(e=>e.group===i);
-  const awake=()=>w.ents.filter(e=>e.awake).length;
+  const awake=()=>w.ents.filter(e=>e.awake);
   const scan=()=>w.ents.forEach(e=>w.think(e,.01));
   scan();
-  assert.equal(awake(),0);
+  assert.equal(awake().length,0);
   w.mouse.l=true;
   scan();
-  assert.equal(awake(),3);
-  assert.ok(group(0).every(e=>e.awake));
-  Object.assign(w.p,{x:13.5,y:40.5});
-  scan();
-  assert.equal(awake(),3);
-  for(const e of group(0))w.kill(e);
-  scan();
-  assert.equal(awake(),5);
-  assert.ok(group(1).every(e=>e.awake));
-  Object.assign(w.p,{x:33.5,y:21.5});
-  scan();
-  assert.equal(awake(),8);
-  const [tank,a,b]=group(2);
-  assert.equal(tank.k,'brute');
-  assert.equal(a.k,'arch');
-  assert.equal(b.k,'arch');
-  assert.ok(b.d.wind>a.d.wind);
-  w.respawn();
-  w.hit(group(2)[1],1,null);
-  assert.equal(awake(),3);
-  assert.ok(group(2).every(e=>e.awake));
+  assert.equal(awake().length,1);
+  assert.ok(group(0)[0].awake);
+  // Even within four tiles of the next guard, proximity won't pull a second group.
+  const next=group(1)[0], first=group(0)[0];
+  Object.assign(w.p,{x:next.x,y:next.y-1});
+  Object.assign(first,{x:w.p.x+2,y:w.p.y});
+  w.think(next,.01);
+  assert.equal(next.awake,false);
+  w.kill(first);
+  w.think(next,.01);
+  assert.equal(next.awake,true);
+  // A deliberate shot still alerts a different group, including its ranged guard.
+  const pair=group(2);
+  w.hit(pair[1],1,null);
+  assert.equal(pair.length,2);
+  assert.ok(pair.every(e=>e.awake));
+});
+
+test('a solo melee lunge catches backpedaling, misses a sidestep and can be parried',()=>{
+  for(const mode of ['retreat','sidestep','parry','wall']){
+    const {world:w,Pack,find}=boot('?world=2');
+    startBridge(w,find,Pack);
+    w.ents=[];
+    for(const row of w.g)row.fill(0);
+    Object.assign(w.p,{x:24,y:20,inv:0});
+    const enemy=w.mob('skel',21,20);
+    const hp=w.p.hp, dt=.02;
+    w.cur=[enemy.x,enemy.y];
+    w.think(enemy,dt);
+    assert.equal(enemy.state,'wind',mode);
+    if(mode==='wall')w.g[20][23]=1;
+    let lockedAngle, parried=false;
+    for(let i=0;i<80;i++){
+      const locked=enemy.state==='lunge' || enemy.t<=.28;
+      if(locked && lockedAngle===undefined)lockedAngle=enemy.ta;
+      if(mode==='retreat')w.walk(w.p,4.3*.6*dt,0);
+      if(mode==='sidestep' && locked)w.walk(w.p,0,4.3*.6*dt);
+      if(mode==='parry' && !parried && enemy.state==='lunge'){
+        w.parry();
+        parried=true;
+      }
+      w.hero(dt);
+      w.think(enemy,dt);
+      if(enemy.state==='lunge' && locked)assert.equal(enemy.ta,lockedAngle);
+      if(enemy.state==='rest')break;
+    }
+    assert.equal(w.p.hp<hp,mode==='retreat',mode);
+    assert.equal(enemy.stagger>0,mode==='parry',mode);
+    if(mode==='wall')assert.ok(enemy.x<23);
+  }
 });
 
 test('campaign moves at 60% speed and offers five weapon classes while preserving legacy gear',()=>{
@@ -1345,7 +1380,7 @@ test('right click parries simultaneous hits once per attacker and staggers for t
   emit('mouseup',{...click,button:0});
   emit('mousedown',click);
   assert.equal(w.mouse.l,false);
-  w.hero(.22);
+  w.hero(.34);
   w.hurt(20,a);
   w.hurt(20,b);
   assert.equal(w.p.hp,hp);

@@ -322,10 +322,22 @@ class World extends Phaser.Scene {
     if (e.kx || e.ky) { this.walk(e, e.kx * dt, e.ky * dt); const q = Math.exp(-9 * dt); e.kx *= q; e.ky *= q; if (Math.abs(e.kx) + Math.abs(e.ky) < .05) e.kx = e.ky = 0; }
     if (e.freeze > 0) { e.freeze -= dt; e.moving = false; return; } e.slow = Math.max(0, e.slow - dt); const sp = (e.slow > 0 ? d.boss ? .8 : .55 : 1) * (1 + LATE.haste * this.run.floor), dist = hyp(p.x - e.x, p.y - e.y);
     if (!e.awake) { e.moving = false; if (dist < 7 || this.t > 2.5) e.awake = true; return; } if (p.dead > 0) { e.moving = false; if (e.state === 'wind') e.state = 'rest'; return; }
-    if (e.state !== 'lunge') e.dir = (p.x - p.y) - (e.x - e.y) >= 0 ? 1 : -1; e.t -= dt * sp; e.moving = false; if (e.state === 'lunge') { const x = e.x, y = e.y; this.walk(e, Math.cos(e.ta) * e.ls * dt, Math.sin(e.ta) * e.ls * dt); if (!e.bit && hyp(this.p.x - e.x, this.p.y - e.y) < d.r + .5) { e.bit = true; this.hurt(e.dmg, e); } if (e.t <= 0 || (x === e.x && y === e.y)) { e.state = 'rest'; e.t = d.rest; } return; } if (d.boss) return this.bossThink(e, dt, dist, sp);
+    if (e.state !== 'lunge') e.dir = (p.x - p.y) - (e.x - e.y) >= 0 ? 1 : -1; e.t -= dt * sp; e.moving = false; if (e.state === 'lunge') return this.lungeStep(e, dt); if (d.boss) return this.bossThink(e, dt, dist, sp);
     if (e.state === 'wind') { if (e.t <= 0) { e.state = 'rest'; e.t = d.rest * rand(.8, 1.25); this.strike(e, dist); } return; } if (e.state === 'rest' && e.t <= 0) e.state = 'idle'; const see = dist < d.reach + 1 && this.sees(e, p);
     if (e.state === 'idle' && dist < d.reach && see) { e.state = 'wind'; e.t = d.wind; e.ta = Math.atan2(p.y - e.y, p.x - e.x); if (d.slam) this.warnAll(e.x, e.y, d.slam, d.wind / sp, e, 'blood'); this.aimLine(e, sp); return; }
     let vx = 0, vy = 0; if (d.keep && see && dist < d.keep) { if (e.state === 'rest') { vx = (e.x - p.x) / dist; vy = (e.y - p.y) / dist; } } else if (dist > d.reach * .8 || !see) [vx, vy] = this.chase(e, p); this.step_(e, vx, vy, d.spd * sp, dt);
+  }
+  lungeStep(e, dt) {
+    const {x,y,d}=e;
+    this.walk(e, Math.cos(e.ta) * e.ls * dt, Math.sin(e.ta) * e.ls * dt);
+    if (!e.bit && hyp(this.p.x - e.x, this.p.y - e.y) < d.r + .5) {
+      e.bit = true;
+      this.hurt(e.dmg, e);
+    }
+    if (e.t <= 0 || (x === e.x && y === e.y)) {
+      e.state = 'rest';
+      e.t = d.rest;
+    }
   }
   step_(e, vx, vy, sp, dt) { let ox = 0, oy = 0; for (const o of this.ents) if (o !== e) { const dx = e.x - o.x, dy = e.y - o.y, m = e.d.r + o.d.r + .08; if (Math.abs(dx) < m && Math.abs(dy) < m) { const q = hyp(dx, dy) || .01; if (q < m) { ox += dx / q * (m - q) * 5; oy += dy / q * (m - q) * 5; } } } this.walk(e, (vx * sp + ox) * dt, (vy * sp + oy) * dt); if (vx || vy) { e.moving = true; e.walk += dt * sp * 4; } }
   strike(e) { const d = e.d, p = this.aimOf(e); if (d.shoot) this.send(e, { k: d.shoot[0], x: e.x, y: e.y, a: d.line ? e.ta : Math.atan2(p.y - e.y, p.x - e.x), step: 0, n: 1, spd: d.shoot[1], dmg: e.dmg, life: d.line ? .85 : 2 }); else if (d.slam) { this.slam(e, e.x, e.y, d.slam, e.dmg, 'fire'); Net.ev('s', e.id, r2(e.x), r2(e.y), d.slam, Math.round(e.dmg), COLORS.indexOf('fire')); } else if (d.lunge) { e.state = 'lunge'; e.t = d.lunge > 9 ? .36 : .32; e.ls = d.lunge; e.bit = false; Sound.play('dash'); } else { this.melee(e, e.dmg); Net.ev('m', e.id, Math.round(e.dmg)); } }
