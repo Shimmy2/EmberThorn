@@ -104,12 +104,12 @@ const BaseUI = {
     if(campaignMode && w && CubeLayout.shapes[it.k]){
       const shape=CubeLayout.shape(it,'war');
       D.append(el('p','mu','Cube footprint · '+(it.k==='mace'?'T shape · ':'')+shape[0].length+' × '+shape.length));
-      if(it.k==='sword')add('Rotate ↻',()=>{
+      add('Rotate ↻',()=>{
         const old=it.turn;
-        it.turn=old?0:1;
+        it.turn=((old||0)+1)%4;
         if(it.bag==='war'){
           const pos=Pack.free(it,'war');
-          if(!pos){it.turn=old;return this.toast('No space to rotate the sword.');}
+          if(!pos){it.turn=old;return this.toast('No space for that orientation.');}
           Pack.move(it,...pos);
         }
         this.refresh();
@@ -136,6 +136,7 @@ const BaseUI = {
     if (this.tab === 'evo') L.innerHTML = `<p class="mu">${campaignMode ? 'Find higher tiers in chests. Drag a new weapon from the Stash onto the old one to swap. At tier V, use the matching relic to make a masterwork.' : 'A level 5 weapon evolves when the relic of its set touches it. The relic is used up.'}</p>` + Object.keys(WEAPONS).filter(available).sort((a, b) => !!Pack.find(b) - !!Pack.find(a)).map(k => { const d = WEAPONS[k], w = Pack.find(k); return `<div class="bd ${w ? (w.evo ? 'r0' : 'r1') : 'r3'}"><span class="pair">${iconSVG(k)}${iconSVG(SETS[d.set].relic)}</span><span><b>${d.en}</b>${w ? (w.evo ? ' (evolved)' : `, level ${w.lv} of ${MAX_LV}`) : ''}<br>${campaignMode && WeaponLines[k] ? WeaponLines[k].join(' → ') : d.n_} + ${RELICS[SETS[d.set].relic].n_}. ${d.et}</span></div>`; }).join('');
   },
   grab(e, it, b) { // drag an item to any free cell of either bag, or onto a spell slot
+    if(campaignMode && (CubeLayout.shapes[it.k] || RuneLinks.shapes[it.k]))return CubeLayout.drag(e,it,b);
     if (e.button) return; const x0 = e.clientX, y0 = e.clientY, r = b.getBoundingClientRect(); let drag = false, at = null; const ghosts = {}; for (const k in BAGS) ghosts[k] = $(`#${k} .ghost`);
     const pos = ev => { const cx = r.left + r.width / 2 + ev.clientX - x0, cy = r.top + r.height / 2 + ev.clientY - y0; for (const k in BAGS) { const G = $('#' + k).getBoundingClientRect(), c = G.width / BAGS[k].w, s = Pack.size(it,k); if (cx > G.left && cx < G.right && cy > G.top && cy < G.bottom) return [Math.round((cx - G.left) / c - s.w / 2), Math.round((cy - G.top) / c - s.h / 2), k]; } return null; };
     const mv = ev => { if (!drag && hyp(ev.clientX - x0, ev.clientY - y0) < 6) return; if (!drag) { drag = true; b.classList.add('drag'); b.closest('.bag').style.zIndex = 3; } b.style.transform = `translate(${ev.clientX - x0}px,${ev.clientY - y0}px)`; at = pos(ev); for (const k in ghosts) ghosts[k].hidden = true; if (!at) return; const [x, y, k] = at, h = Pack.hits(it, x, y, k), g = ghosts[k], B = BAGS[k], s = Pack.size(it,k); if (!h) { at = null; return; } g.hidden = false; g.className = 'ghost' + (!h.length ? '' : Pack.move(it, x, y, k, true) ? ' swap' : ' bad'); if(campaignMode)CubeLayout.decorate(g,it,k); g.style.cssText = `left:${x / B.w * 100}%;top:${y / B.h * 100}%;width:${s.w / B.w * 100}%;height:${s.h / B.h * 100}%`; };

@@ -24,7 +24,7 @@ function boot(search, storage = new Map()) {
   };
   const listeners = {};
   const ctx=vm.createContext({
-    document, location:{search}, URLSearchParams, addEventListener(type,fn){ (listeners[type] ??= []).push(fn); }, setInterval(){},
+    document, location:{search}, URLSearchParams, addEventListener(type,fn){ (listeners[type] ??= []).push(fn); }, removeEventListener(type,fn){ listeners[type]=(listeners[type]||[]).filter(f=>f!==fn); }, setInterval(){},
     setTimeout(){}, matchMedia:()=>({matches:false}), Phaser:{Scene:class {}},
     localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
     innerWidth:1200,innerHeight:800,
@@ -1043,4 +1043,77 @@ test('legacy saves repack invalid weapons without losing gear even with a full s
     for(const it of Pack.items)assert.equal(Pack.hits(it,it.gx,it.gy)?.length,0);
     assert.ok(Save.write());
   }
+});
+
+test('R during drag rotates all weapon and rune previews, only committing on a valid drop',()=>{
+  const {Pack,UI,makeItem,find,emit,Save}=boot('?world=2');
+  find('#play').onclick();
+  const war=find('#war'), stash=find('#stash');
+  war.getBoundingClientRect=()=>({left:0,top:0,right:350,bottom:350,width:350,height:350});
+  stash.getBoundingClientRect=()=>({left:0,top:400,right:300,bottom:550,width:300,height:150});
+  const drag=(it,x,y,turns,cancel=false)=>{
+    const button=find('#drag-test');
+    button.closest=()=>it.bag==='war'?war:stash;
+    button.focus=()=>{};
+    button.getBoundingClientRect=()=>({left:0,top:400,width:50,height:50});
+    const old=it.turn;
+    UI.grab({clientX:25,clientY:425,button:0,preventDefault(){}},it,button);
+    emit('pointermove',{clientX:x,clientY:y});
+    for(let i=0;i<turns;i++)emit('keydown',{code:'KeyR',preventDefault(){}});
+    emit('keydown',{code:'KeyR',repeat:true});
+    assert.equal(button.dataset.turn,((old||0)+turns)%4);
+    assert.equal(it.turn,old);
+    const type=cancel?'pointercancel':'pointerup';
+    emit(type,{type});
+  };
+  for(const [key,x,y,w,h] of [
+    ['sword',150,175,6,1],['mace',150,175,4,3],['axe',100,125,2,1],['staff',125,175,3,1],
+    ['focusRune',125,125,1,1],['twinRune',125,125,1,1],['bendRune',125,125,1,1]
+  ]){
+    Pack.reset();
+    const item=makeItem(key);
+    Pack.add(item,['stash']);
+    drag(item,x,y,1);
+    assert.equal(item.bag,'war',key);
+    assert.equal(item.turn,1);
+    assert.equal(Pack.size(item).w,w);
+    assert.equal(Pack.size(item).h,h);
+    drag(item,x,y,1,true);
+    assert.equal(item.turn,1);
+    assert.ok(Save.write() && Save.load());
+    assert.equal(Pack.find(key).turn,1);
+  }
+  Pack.reset();
+  const bow=makeItem('bow');
+  Pack.add(bow,['stash']);
+  drag(bow,100,125,1);
+  assert.equal(bow.bag,'stash');
+  assert.equal(bow.turn||0,0);
+  drag(bow,100,125,2);
+  assert.equal(bow.bag,'war');
+  assert.equal(bow.turn,2);
+});
+
+test('rotating a rune inside the Cube changes links on release and preserves them on cancellation',()=>{
+  const {Pack,UI,makeItem,find,emit,RuneLinks}=boot('?world=2');
+  find('#play').onclick();
+  const war=find('#war');
+  war.getBoundingClientRect=()=>({left:0,top:0,right:350,bottom:350,width:350,height:350});
+  const sword=makeItem('sword'),r=makeItem('focusRune');
+  Pack.add(sword);Pack.add(r);
+  assert.ok(Pack.move(r,1,1));
+  RuneLinks.tick(6);
+  assert.equal(sword.chargedRunes.length,1);
+  const b=find('#rune-button');
+  b.closest=()=>war;b.focus=()=>{};
+  b.getBoundingClientRect=()=>({left:50,top:50,width:50,height:50});
+  for(const type of ['pointercancel','pointerup']){
+    UI.grab({clientX:75,clientY:75,button:0,preventDefault(){}},r,b);
+    emit('keydown',{code:'KeyR',preventDefault(){}});
+    assert.equal(sword.chargedRunes.length,1);
+    emit(type,{type});
+    assert.equal(sword.chargedRunes.length,type==='pointercancel'?1:0);
+  }
+  assert.equal(r.turn,1);
+  assert.equal(sword.linkedRunes.length,0);
 });

@@ -120,9 +120,16 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 20px; text-align: 
   clip-path: polygon(0 0,100% 0,100% 25%,66.667% 25%,66.667% 100%,33.333% 100%,33.333% 25%,0 25%);
 }
 .item.hammer-shape em { right: 34%; }
-.item.hammer-shape svg, .cube-meter.hammer-shape svg {
-  position:absolute; width:34%; height:96%; top:2%; left:33%;
+.hammer-shape[data-turn="1"] { clip-path:polygon(75% 0,100% 0,100% 100%,75% 100%,75% 66.667%,0 66.667%,0 33.333%,75% 33.333%); }
+.hammer-shape[data-turn="2"] { clip-path:polygon(33.333% 0,66.667% 0,66.667% 75%,100% 75%,100% 100%,0 100%,0 75%,33.333% 75%); }
+.hammer-shape[data-turn="3"] { clip-path:polygon(0 0,25% 0,25% 33.333%,100% 33.333%,100% 66.667%,25% 66.667%,25% 100%,0 100%); }
+.item.hammer-shape[data-turn="1"] em { right:0; }
+.item.hammer-shape[data-turn="3"] em { right:76%; }
+.item.turned-weapon svg, .cube-meter.turned-weapon svg {
+  position:absolute; width:var(--icon-w); height:var(--icon-h); left:50%; top:50%;
+  transform:translate(-50%,-50%) rotate(var(--angle)); pointer-events:none;
 }
-.side-blade svg, .cube-meter.side-blade svg {
-  position:absolute; width:15%; height:570%; left:42.5%; top:-235%; transform:rotate(90deg);
-}
+.bag .item.cube-drag { border-color:#84e7bf; background:#174438 !important; }
+.bag .item.cube-drag.invalid-drop { border-color:#ff8178; background:#752d35 !important; }
+.bag .item.cube-drag.swap-drop { border-color:#ffd479; background:#755225 !important; }
+.rotation-hint { display:block; color:#d5c6ae; margin:0 0 6px; }
