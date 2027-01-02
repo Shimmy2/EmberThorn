@@ -28,8 +28,8 @@ class CampaignWorld extends World {
       })) };
   }
 
-  addPracticeWeapons() {
-    for (const key of CampaignWeapons) {
+  addPracticeWeapons(keys=CampaignWeapons) {
+    for (const key of keys) {
       if (!Pack.find(key)) Pack.add(makeItem(key), ['stash']);
     }
   }

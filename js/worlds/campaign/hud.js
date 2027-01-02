@@ -3,7 +3,7 @@
 const CubeHUD = {
   key:'emberthorn-campaign-pin-cube',
   meters:[],
-  colors:{sword:'#ffbf58',axe:'#63def9',staff:'#ff804d',bow:'#94e08a',mace:'#d5abff'},
+  colors:{sword:'#ffbf58',axe:'#63def9',staff:'#ff804d',bow:'#94e08a',mace:'#d5abff',pick:'#63e4ca'},
   init(){
     this.panel=$('#cube-monitor');
     this.grid=$('#cube-preview');
@@ -31,7 +31,7 @@ const CubeHUD = {
   },
   tile(it,parent,inGrid){
     const weapon=Pack.isWeapon(it),d=Pack.def(it), timed=weapon || d.directional;
-    const icon=iconSVG(Pack.icon(it));
+    const icon=iconSVG(inGrid ? CubeLayout.icon(it) : Pack.icon(it));
     const box=el('span','cube-meter'+(timed?'':' passive'),'<i class="idle-icon">'+icon+'</i>');
     if(inGrid){
       CubeLayout.decorate(box,it);

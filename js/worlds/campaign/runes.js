@@ -6,7 +6,7 @@ const RuneLinks = {
     twinRune:{name:'Twin Rune',sides:[0,2],power:.7,color:'#78e5ff'},
     bendRune:{name:'Corner Rune',sides:[1,2],power:.7,color:'#d6a5ff'},
   },
-  effects:{sword:'Whirlwind',axe:'Cyclone',mace:'Shockwave',bow:'Explosive arrow',staff:'Aftershock'},
+  effects:{sword:'Whirlwind',axe:'Cyclone',mace:'Shockwave',pick:'Shockwave',bow:'Explosive arrow',staff:'Aftershock'},
   directions(it){
     return this.shapes[it.k].sides.map(n=>(n+(it.turn||0))%4);
   },

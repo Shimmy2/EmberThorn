@@ -4,7 +4,7 @@ const CubeLayout = {
   shapes:{
     sword:['#','#','#','#','#','#'],
     mace:['###','.#.','.#.','.#.'],
-    bow:['##','##','##'],
+    bow:['##','##'], pick:['##','#.','#.'],
     axe:['#','#'], staff:['#','#','#'],
   },
   shape(it,bag=it.bag){
@@ -62,7 +62,16 @@ const CubeLayout = {
       [it.gx,it.gy]=pos; it.bag=bag;
     }
   },
+  icon(it){
+    return ICONS['cube_'+it.k] ? 'cube_'+it.k : Pack.icon(it);
+  },
+  inventoryIcon(it){
+    const small=iconSVG(Pack.icon(it));
+    if(this.icon(it)===Pack.icon(it))return small;
+    return '<span class="stash-art">'+small+'</span><span class="cube-art">'+iconSVG(this.icon(it))+'</span>';
+  },
   decorate(node,it,bag=it.bag){
+    node.classList.toggle('pick-shape',bag==='war' && it.k==='pick');
     node.classList.toggle('hammer-shape',bag==='war' && it.k==='mace');
     const weapon=bag==='war' && this.shapes[it.k], turn=it.turn||0;
     node.classList.toggle('turned-weapon',!!weapon);
@@ -70,9 +79,9 @@ const CubeLayout = {
     node.dataset.turn=turn;
     if(weapon){
       const shape=this.shapes[it.k], ratio=shape.length/shape[0].length;
-      const scale=it.k==='mace' ? .34 : .9;
+      const scale=.98;
       node.style.setProperty('--icon-w',100*scale/(turn%2?ratio:1)+'%');
-      node.style.setProperty('--icon-h',90*(turn%2?ratio:1)+'%');
+      node.style.setProperty('--icon-h',100*scale*(turn%2?ratio:1)+'%');
     }
   },
   drag(e,it,button){

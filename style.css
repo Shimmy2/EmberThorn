@@ -133,3 +133,12 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 20px; text-align: 
 .bag .item.cube-drag.invalid-drop { border-color:#ff8178; background:#752d35 !important; }
 .bag .item.cube-drag.swap-drop { border-color:#ffd479; background:#755225 !important; }
 .rotation-hint { display:block; color:#d5c6ae; margin:0 0 6px; }
+.item:not(.turned-weapon) .cube-art, .item.turned-weapon .stash-art { display:none; }
+.item .stash-art { display:block; width:100%; height:100%; }
+.pick-shape[data-turn="0"] { clip-path:polygon(0 0,100% 0,100% 33.333%,50% 33.333%,50% 100%,0 100%); }
+.pick-shape[data-turn="1"] { clip-path:polygon(0 0,100% 0,100% 100%,66.667% 100%,66.667% 50%,0 50%); }
+.pick-shape[data-turn="2"] { clip-path:polygon(50% 0,100% 0,100% 100%,0 100%,0 66.667%,50% 66.667%); }
+.pick-shape[data-turn="3"] { clip-path:polygon(0 0,33.333% 0,33.333% 50%,100% 50%,100% 100%,0 100%); }
+.item.pick-shape[data-turn="0"] em { right:50%; }
+#cube-preview :is(.pick-shape,.hammer-shape)[data-turn="2"] .charge-diamonds { top:auto; bottom:3px; }
+#cube-preview :is(.pick-shape,.hammer-shape)[data-turn="3"] .charge-diamonds { justify-content:flex-start; }

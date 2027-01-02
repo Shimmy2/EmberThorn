@@ -81,7 +81,7 @@ const BaseUI = {
   refresh() {
     for (const s of this.H.slots) { const it = Pack.slots[s.k], key = it ? Pack.icon(it) : ''; if (s.b.dataset.i !== key) { s.b.dataset.i = key; s.b.querySelector('.ic').innerHTML = key && iconSVG(key); } } $('#setbar').innerHTML = Object.keys(SETS).filter(s => Pack.sets[s] > 1).map(s => `<span>${setDot(s)}${SETS[s].n} ${Math.min(4, Pack.sets[s])}</span>`).join('');
     $('#openpack').classList.toggle('ready', Pack.items.some(w => Pack.ready(w))); if (this.mode !== 'pack') return; const lit = new Set(); for (const w of Pack.items) if (Pack.ready(w)) { lit.add(w); lit.add(Pack.relicFor(w)); } const sel = this.sel, kin = it => sel && it !== sel && it.bag === 'war' && Pack.def(it).set === Pack.def(sel).set;
-    for (const bag in BAGS) { const B = BAGS[bag], box = $(`#${bag} .placed`); box.innerHTML = ''; for (const it of Pack.items.filter(i => i.bag === bag)) { const s = Pack.size(it), w = Pack.isWeapon(it), d = Pack.def(it), sl = !campaignMode && SLOTS.find(([k]) => Pack.slots[k] === it), b = el('button', `item${it === sel ? ' sel' : ''}${lit.has(it) || it.evo ? ' hot' : ''}${kin(it) ? ' kin' : ''}`, iconSVG(Pack.icon(it)) + (w ? `<em>${it.evo ? 'Evo' : campaignMode ? tierLabel(it.lv) : it.lv}</em>` : '') + (sl ? `<u>${sl[1]}</u>` : '')); b.style.cssText = `left:${it.gx / B.w * 100}%;top:${it.gy / B.h * 100}%;width:${s.w / B.w * 100}%;height:${s.h / B.h * 100}%;--c:${GLOW[d.set]}`; if(d.directional){
+    for (const bag in BAGS) { const B = BAGS[bag], box = $(`#${bag} .placed`); box.innerHTML = ''; for (const it of Pack.items.filter(i => i.bag === bag)) { const s = Pack.size(it), w = Pack.isWeapon(it), d = Pack.def(it), sl = !campaignMode && SLOTS.find(([k]) => Pack.slots[k] === it), b = el('button', `item${it === sel ? ' sel' : ''}${lit.has(it) || it.evo ? ' hot' : ''}${kin(it) ? ' kin' : ''}`, (campaignMode ? CubeLayout.inventoryIcon(it) : iconSVG(Pack.icon(it))) + (w ? `<em>${it.evo ? 'Evo' : campaignMode ? tierLabel(it.lv) : it.lv}</em>` : '') + (sl ? `<u>${sl[1]}</u>` : '')); b.style.cssText = `left:${it.gx / B.w * 100}%;top:${it.gy / B.h * 100}%;width:${s.w / B.w * 100}%;height:${s.h / B.h * 100}%;--c:${GLOW[d.set]}`; if(d.directional){
         b.querySelector('svg').style.transform='rotate('+(it.turn||0)*90+'deg)';
         b.classList.add('rune-tile');
         if(it.bag==='war'){
@@ -103,7 +103,7 @@ const BaseUI = {
     const row = el('div', 'row2'); D.append(row); const add = (t, f, c = '') => { const b = el('button', 'btn small ' + c, t); b.onclick = f; row.append(b); }; if (Pack.ready(it)) add(`Evolve into ${d.en}`, () => { if (Pack.evolve(it)) { Sound.play('evolve'); const W = this.w; W.later(.05, () => { W.ring(W.p.x, W.p.y, 4, hex(d.set), .9); W.flashLight(W.p.x, W.p.y, 500, d.set, 1); W.burst(W.p.x, W.p.y, 0xffd070, 40, 30, 280); }); this.refresh(); } }, 'hot');
     if(campaignMode && w && CubeLayout.shapes[it.k]){
       const shape=CubeLayout.shape(it,'war');
-      D.append(el('p','mu','Cube footprint · '+(it.k==='mace'?'T shape · ':'')+shape[0].length+' × '+shape.length));
+      D.append(el('p','mu','Cube footprint · '+(it.k==='mace'?'T shape · ':it.k==='pick'?'L shape · ':'')+shape[0].length+' × '+shape.length));
       add('Rotate ↻',()=>{
         const old=it.turn;
         it.turn=((old||0)+1)%4;

@@ -451,16 +451,16 @@ test('campaign sword gains reach and damage while World 1 keeps original stats',
   assert.equal(rogue.Pack.spec(sword).range,2.4);
 });
 
-test('practice starts with all five weapons and six runes and preserves the campaign save',()=>{
+test('practice starts with six weapons and six runes and preserves the campaign save',()=>{
   const normal=boot('?world=2');
   normal.find('#play').onclick();
   assert.ok(normal.Save.write());
   const original=normal.storage.get(normal.Save.KEY);
   const {world:w,find,Pack,Save}=boot('?world=2&runes=1',normal.storage);
   find('#play').onclick();
-  assert.equal(Pack.items.length,11);
+  assert.equal(Pack.items.length,12);
   assert.equal(Pack.war.length,0);
-  for(const key of ['sword','bow','staff','axe','mace'])
+  for(const key of ['sword','bow','staff','axe','mace','pick'])
     assert.equal(Pack.find(key,'stash').lv,1);
   for(const key of ['focusRune','twinRune','bendRune'])
     assert.equal(Pack.items.filter(it=>it.k===key && it.bag==='stash').length,2);
@@ -475,7 +475,7 @@ test('practice starts with all five weapons and six runes and preserves the camp
   assert.notEqual(w.area,start);
   assert.ok(Save.write());
   assert.ok(Save.load());
-  assert.equal(Pack.items.length,11);
+  assert.equal(Pack.items.length,12);
   assert.ok(Pack.find('focusRune','war'));
   assert.ok(Pack.find('bow','war'));
   assert.equal(normal.storage.get(normal.Save.KEY),original);
@@ -491,7 +491,7 @@ test('older practice saves gain missing weapons without duplicating equipped gea
   data.pack=data.pack.filter(it=>it.k==='sword'||it.bag==='stash'&&it.k.endsWith('Rune'));
   storage.set(Save.KEY,JSON.stringify(data));
   assert.ok(Save.load());
-  assert.equal(Pack.items.length,11);
+  assert.equal(Pack.items.length,12);
   assert.ok(Pack.find('sword','war'));
   assert.ok(Pack.find('staff','stash'));
 });
@@ -765,7 +765,7 @@ test('Focus Rune triggers an area attack for every class, including delayed rang
     const r=makeItem('focusRune'), it=makeItem(key);
     Pack.add(r);Pack.add(it);
     if(key==='sword')Pack.move(r,1,3);
-    if(key==='axe')Pack.move(it,1,2);
+    if(key==='axe'||key==='bow')Pack.move(it,1,2);
     assert.equal(it.runePower,1);
     const x=w.p.x,y=w.p.y;
     w.p.aim=0; w.cur=[x+2,y];
@@ -988,14 +988,14 @@ test('eight runes around a sword survive reload and power eight successive attac
   }
 });
 
-test('painted Cube only accepts its 27 cells and six-cell weapon shapes',()=>{
+test('painted Cube only accepts its 27 cells and painted weapon shapes',()=>{
   const {Pack,makeItem}=boot('?world=2');
   Pack.reset();
   const r=makeItem('focusRune');
   const rows=Array.from({length:7},(_,y)=>Array.from({length:7},(_,x)=>
     Pack.hits(r,x,y,'war')?'#':'.').join(''));
   assert.deepEqual(rows,['..#.#..','.##.##.','.##.##.','#######','.##.##.','.##.##.','..#.#..']);
-  for(const [key,x,y,w,h] of [['sword',2,0,1,6],['bow',1,1,2,3],['mace',1,3,3,4]]){
+  for(const [key,x,y,w,h] of [['sword',2,0,1,6],['bow',1,1,2,2],['mace',1,3,3,4]]){
     Pack.reset();
     const item=makeItem(key);
     Pack.add(item,['stash']);
@@ -1005,7 +1005,7 @@ test('painted Cube only accepts its 27 cells and six-cell weapon shapes',()=>{
     assert.equal(Pack.size(item).h,h);
     let used=0;
     for(let i=0;i<7;i++)for(let j=0;j<7;j++)if(Pack.hits(r,i,j,'war')?.includes(item))used++;
-    assert.equal(used,6);
+    assert.equal(used,key==='bow'?4:6);
     assert.ok(Pack.send(item,'stash'));
   }
   const rogue=boot('');
@@ -1086,12 +1086,12 @@ test('R during drag rotates all weapon and rune previews, only committing on a v
   Pack.reset();
   const bow=makeItem('bow');
   Pack.add(bow,['stash']);
-  drag(bow,100,125,1);
+  drag(bow,25,25,1);
   assert.equal(bow.bag,'stash');
   assert.equal(bow.turn||0,0);
-  drag(bow,100,125,2);
+  drag(bow,100,100,1);
   assert.equal(bow.bag,'war');
-  assert.equal(bow.turn,2);
+  assert.equal(bow.turn,1);
 });
 
 test('rotating a rune inside the Cube changes links on release and preserves them on cancellation',()=>{
@@ -1116,4 +1116,44 @@ test('rotating a rune inside the Cube changes links on release and preserves the
   }
   assert.equal(r.turn,1);
   assert.equal(sword.linkedRunes.length,0);
+});
+
+test('practice war pick rotates through four L shapes and accepts a rune inside the elbow',()=>{
+  const {world:w,find,Pack,Save,storage,RuneLinks,CampaignWeapons}=boot('?world=2&runes=1');
+  find('#play').onclick();
+  assert.ok(CampaignWeapons.has('pick'));
+  const pick=Pack.find('pick','stash'), rune=Pack.find('focusRune','stash');
+  for(const [turn,rows] of [['##','#.','#.'],['###','..#'],['.#','.#','##'],['#..','###']].entries()){
+    pick.turn=turn;
+    const [gx,gy]=[[1,1],[2,3],[1,1],[1,2]][turn];
+    assert.ok(Pack.move(pick,gx,gy,'war'));
+    for(const [y,row] of rows.entries())for(const [x,cell] of [...row].entries()){
+      assert.equal((Pack.hits(rune,x+gx,y+gy,'war')||[]).includes(pick),cell==='#');
+    }
+    assert.ok(Pack.send(pick,'stash'));
+  }
+  pick.turn=0;
+  assert.ok(Pack.move(pick,1,1,'war'));
+  rune.turn=2;
+  assert.ok(Pack.move(rune,2,2,'war'));
+  assert.ok(RuneLinks.connects(rune,pick));
+  RuneLinks.tick(6);
+  assert.equal(pick.chargedRunes.length,1);
+  const foe=w.mob('brute',w.p.x+1,w.p.y);
+  w.p.aim=0;
+  w.cur=[w.p.x+2,w.p.y];
+  w.fire(pick);
+  assert.ok(foe.hp<foe.max);
+  assert.equal(pick.chargedRunes.length,0);
+  assert.ok(Save.write() && Save.load());
+  assert.equal(Pack.find('pick').linkedRunes.length,1);
+  const data=Save.read();
+  data.pack=data.pack.filter(it=>it.k!=='pick');
+  data.practiceWeapons=true;
+  storage.set(Save.KEY,JSON.stringify(data));
+  assert.ok(Save.load());
+  assert.ok(Pack.find('pick','stash'));
+  assert.ok(Save.write() && Save.load());
+  assert.equal(Pack.items.filter(it=>it.k==='pick').length,1);
+  assert.equal(boot('?world=2').CampaignWeapons.has('pick'),false);
 });

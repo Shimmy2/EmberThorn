@@ -160,3 +160,5 @@ function openMap(area,start) {
   for(const s of area.shrines)props.push({k:'brazier',x:s.x-1.5,y:s.y});
   return {g,start,n:area.name,area,props,decor,doors:[],urns:[],ox:2,oy:2,w:50,h:50,F:{n:area.name,tint:0xd6e8fa}};
 }
+
+if(runePractice) CampaignWeapons.add('pick');

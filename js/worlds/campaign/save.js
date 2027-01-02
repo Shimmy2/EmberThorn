@@ -1,7 +1,4 @@
 // A checkpoint save holds progression, never a live roguelite room snapshot.
-const runePractice = campaignMode && new URLSearchParams(location.search).get('runes') === '1';
-// Two columns of runes, five weapons and room for swaps.
-if (runePractice) BAGS.stash.w = 8;
 const CampaignSave = {
   KEY: runePractice ? 'emberthorn-rune-practice-1' : 'emberthorn-campaign-1',
   read() {
@@ -21,7 +18,7 @@ const CampaignSave = {
     const { checkpoint, shortcut, kills, time, embers } = w.run;
     const data = {
       version: 1, checkpoint, shortcut, kills, time, embers,
-      practiceWeapons: runePractice || undefined,
+      practiceWeapons: runePractice ? 2 : undefined,
       opened:w.run.opened, stairs:w.run.stairs, rewards: w.run.rewards,
       pack: Pack.items.map(({k,lv,xp,evo,gx,gy,bag,turn,runeCharge,chargedRunes,copyRank}) => ({
         k,lv,xp,evo,gx,gy,bag,turn,runeCharge,copyRank,
@@ -59,7 +56,7 @@ const CampaignSave = {
         if(match)it.chargedRunes=[match];
       }
     });
-    if (runePractice && !data.practiceWeapons) w.addPracticeWeapons();
+    if (runePractice && data.practiceWeapons!==2) w.addPracticeWeapons(data.practiceWeapons ? ['pick'] : CampaignWeapons);
     w.run = w.initialState();
     for (const key of ['checkpoint','shortcut','stairs','kills','time','embers']) {
       if (typeof data[key] === typeof w.run[key]) w.run[key] = data[key];
