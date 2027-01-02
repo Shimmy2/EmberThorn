@@ -337,16 +337,16 @@ test('one choice persists, leaving a chest does not reroll, travel preserves kil
   assert.equal(w.area,Crossing);
 });
 
-test('campaign patrols hit harder and move slower without shortening attack tells or stacking on rest',()=>{
+test('campaign patrols gain double health and 30% speed without shortening attack tells or stacking on rest',()=>{
   const {world:w,Pack,World,find}=boot('?world=2');
   startBridge(w,find,Pack);
   const base=World.prototype.mob.call(w,'skel',5,48);
   for(let i=0;i<2;i++){
     const enemy=w.ents.find(e=>e.k==='skel' && e.patrol);
-    assert.equal(enemy.max,2.5*(2*Math.round(base.max*1.1)));
+    assert.equal(enemy.max,2*(5*Math.round(base.max*1.1)));
     assert.equal(enemy.hp,enemy.max);
     assert.ok(Math.abs(enemy.dmg-base.dmg*1.3*1.25)<1e-8);
-    assert.equal(enemy.d.spd,base.d.spd*1.1*.8);
+    assert.ok(Math.abs(enemy.d.spd-base.d.spd*1.1*.8*1.3)<1e-8);
     assert.equal(enemy.d.wind,base.d.wind);
     w.respawn();
   }
@@ -354,7 +354,14 @@ test('campaign patrols hit harder and move slower without shortening attack tell
   w.respawn();
   Object.assign(w.p,{x:10.5,y:7.5});
   w.enterArena();
-  assert.equal(w.boss.max,1430*2.5);
+  assert.equal(w.boss.max,3575*2);
+  assert.ok(Math.abs(w.boss.d.spd-1.7*.8*1.3)<1e-8);
+  for(const k of ['craw','wraith']){
+    const original=World.prototype.mob.call(w,k,8,8);
+    const faster=w.mob(k,8,8);
+    assert.ok(Math.abs(faster.d.lunge-original.d.lunge*.8*1.3)<1e-8);
+    assert.equal(faster.d.wind,original.d.wind);
+  }
   assert.equal(w.boss.dmg,20*1.25);
 });
 
