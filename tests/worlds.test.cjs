@@ -33,7 +33,7 @@ function boot(search, storage = new Map()) {
     vm.runInContext(read(file),ctx,{filename:file});
   }
   vm.runInContext('ART["p-fire"] = ART["p-soul"] = ART.bars = ART["p-arrow"] = ART["p-frost"] = {ox:.5,oy:.5,s:1}', ctx);
-  const api=vm.runInContext('({world,World,CampaignWorld,UI,Save,Meta,Pack,makeItem,Armory,Crossing,Highroad,Shore,Underworks,Passages,Caches,Watches,CubeHUD,RuneLinks,CampaignWeapons,MAP_W,Sound})',ctx);
+  const api=vm.runInContext('({world,World,CampaignWorld,UI,Save,Meta,Pack,makeItem,Armory,Crossing,Highroad,Shore,Underworks,Belfry,Passages,Caches,Watches,CubeHUD,RuneLinks,CampaignWeapons,MAP_W,Sound})',ctx);
   const {world:w,UI}=api;
   function drawable() {
     const obj = new Proxy({}, {get:(target,key)=>target[key] ?? (()=>obj)});
@@ -317,6 +317,8 @@ test('one choice persists, leaving a chest does not reroll, travel preserves kil
   assert.ok(Save.load());
   assert.equal(w.area,Shore);
   use(Passages[4]);
+  use(Passages[8]);
+  w.step(3);
   assert.equal(w.area,Crossing);
   assert.equal(w.run.crownOpen,false);
   use(Passages[1]);
@@ -326,6 +328,8 @@ test('one choice persists, leaving a chest does not reroll, travel preserves kil
   assert.equal(w.run.crownOpen,true);
   assert.equal(w.run.planks,true);
   use(Passages[4]);
+  use(Passages[8]);
+  w.step(3);
   use(Passages[1]);
   assert.equal(w.area,Highroad);
   assert.equal(w.ents.length,count+1);
@@ -1265,6 +1269,8 @@ test('walk both spans, lower the shortcut, descend and unlock the Crown Gate fro
   use(Passages[2]);
   use(Passages[6]);
   use(Passages[4]);
+  use(Passages[8]);
+  w.step(3);
   assert.equal(w.area,Crossing);
   use(Passages[1]);
   assert.ok(w.run.crownOpen);
@@ -1289,4 +1295,29 @@ test('Crownspan zoom restores underground and holes block movement',()=>{
   assert.equal(w.zoom,normal*.83);
   w.travel(Watches.find(p=>p.area===Underworks));
   assert.equal(w.zoom,normal);
+});
+
+test('the Spire lift crosses horizontally in both directions and leaves the gate locked',()=>{
+  const {world:w,find,Pack,Passages,Belfry,Shore,Crossing}=boot('?world=2');
+  startBridge(w,find,Pack);
+  w.travel(Passages[4]);
+  w.updatePrompt(true);
+  assert.equal(w.area,Belfry);
+  w.updatePrompt(true);
+  assert.equal(w.area,Shore);
+  w.travel(Passages[8]);
+  w.updatePrompt(true);
+  w.step(1.5);
+  assert.equal(w.p.x+w.p.y,25);
+  assert.equal(w.p.x-w.p.y,10);
+  w.step(1.5);
+  assert.equal(w.area,Crossing);
+  w.updatePrompt(true);
+  w.step(1.5);
+  assert.equal(w.p.x+w.p.y,25);
+  w.step(1.5);
+  assert.equal(w.area,Belfry);
+  assert.equal(w.p.x,Passages[8].x);
+  assert.equal(w.ride,null);
+  assert.equal(w.run.crownOpen,false);
 });

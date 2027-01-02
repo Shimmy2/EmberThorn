@@ -1,7 +1,7 @@
 // Outdoor layers share the same coordinates as the walkable maps. The shore
 // moves more slowly than the deck to preserve depth as the camera travels.
 function paintVista(w,m) {
-  const high=m.area===Highroad, suspended=high||m.area===Underworks, random=rng(428), layers=[];
+  const high=m.area===Highroad, climb=m.area===Belfry, suspended=high||climb||m.area===Underworks, random=rng(428), layers=[];
   function layer(name,width,height,x,y,depth,scale=1){
     const c=document.createElement('canvas');
     c.width=width;c.height=height;
@@ -10,7 +10,11 @@ function paintVista(w,m) {
       w.textures.addCanvas(name,c);
       const sprite=w.add.image(x,y,name).setOrigin(0).setDepth(depth).setScale(scale);
       if(name==='quays' && suspended) w.below=sprite;
-      if(name==='water') w.water=sprite;
+      // The spire rises between the decks. Reuse its texture above the distant stonework.
+      if(high && name==='spire'){
+        w.crown=w.add.image(x,y,name).setOrigin(0).setDepth(1010).setVisible(false);
+      }
+      if(['water','mist','spire','car'].includes(name)) w[name]=sprite;
     });
     return q;
   }
@@ -60,7 +64,7 @@ function paintVista(w,m) {
     }
   }
   const shore=suspended?openMap(Shore,Shore.shrines[0]):m;
-  const scale=suspended?.59:1;
+  const scale=high||climb ? .32 : suspended ? .59 : 1;
   const q=layer('quays',4080,2600,-2040*scale,suspended?1296-1296*scale+130:0,-100004,scale);
   q.translate(2040,0);
   function ground(ctx,map,deck){
@@ -110,6 +114,43 @@ function paintVista(w,m) {
     poly(c,'#3b5163',-u*.56,-height,0,-height-u*1.45,-u*.08,-height);
     c.restore();
   }
+  // A single landmark shared between the distant vista and the swamp doorway.
+  function spire(c){
+    c.save();
+    tower(c,0,0,296,676);
+    for(const side of [-1,1]){
+      tower(c,side*152,-6,82,536);
+      tower(c,side*107,-493,72,246);
+    }
+    for(const h of [55,193,331,469,674]){
+      c.fillStyle='#182436';c.fillRect(-163,-h,326,16);
+      c.fillStyle='#9a7951';c.fillRect(-163,-h,326,3);
+      for(let x=-144;x<150;x+=24){
+        poly(c,'#253446',x-6,-h+16,x+6,-h+16,x,-h+36);
+      }
+    }
+    // Illuminated astronomical dial, with a matching station above it.
+    c.save();c.translate(0,-579);
+    light(c,0,0,178);
+    for(const [r,color] of [[97,'#101d2e'],[89,'#b2884a'],[83,'#302831'],[68,'#ffb854'],[64,'#452e2c']]){
+      c.fillStyle=color;c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.fill();
+    }
+    for(let i=0;i<24;i++){
+      c.rotate(Math.PI/12);
+      c.fillStyle='#ffdc92';c.fillRect(-2,-80,4,i%2?7:13);
+      if(i%3===0)poly(c,'#e69e48',-4,-23,0,-58,4,-23,0,-9);
+    }
+    light(c,0,0,42);
+    c.restore();
+    for(const x of [-46,0,46]){
+      poly(c,'#081522',x-14,-37,x-14,-107,x,-129,x+14,-107,x+14,-37);
+      c.fillStyle='#ffc574';c.fillRect(x-4,-109,8,66);light(c,x,-65,56);
+    }
+    c.restore();
+  }
+  if(m.area===Shore){
+    q.save();q.translate(1680,1350);q.scale(1.48,1.48);spire(q);q.restore();
+  }
   ground(q,shore,false);
   for(const [x,y,r,h] of [[-1440,840,115,300],[-1170,870,74,175],[-790,1130,96,185],
     [-330,820,110,280],[0,900,60,162],[540,660,102,260],[890,880,146,340],[996,917,71,190],
@@ -127,14 +168,85 @@ function paintVista(w,m) {
     for(const p of [...shore.decor,...shore.props]){
       const [x,y]=iso(p.x,p.y);if(p.k!=='pillar')light(q,x,y-10,52);
     }
-    stamp(q,'hoist',...iso(Lift[0].x,Lift[0].y));
+    stamp(q,'ascent',...iso(SpireDoor[0].x,SpireDoor[0].y));
     for(const shrine of Shore.shrines)light(q,...iso(shrine.x,shrine.y),100);
     q.globalCompositeOperation='source-atop';
     q.fillStyle='#456e7848';q.fillRect(-2040,0,4080,2600);
-    const top=high?100:330;
-    const b=layer('span',3840,high?2220:1200,-2400,top,-100003,1.25);
+    if(!climb){
+      const c=layer('spire',2440,1140,0,0,-100003.8);
+      c.translate(240,1120);
+      for(const h of [-692,-684,-656]){
+        c.strokeStyle='#162435';c.lineWidth=4;c.beginPath();c.moveTo(0,h);c.lineTo(2200,h);c.stroke();
+      }
+      for(let x=208;x<2200;x+=320){
+        c.fillStyle='#1b2b38';c.fillRect(x,-695,7,43);
+        light(c,x+3,-651,19);
+      }
+      c.fillStyle='#142332';c.fillRect(357,-680,86,112);
+      c.fillStyle='#aa7541';c.fillRect(349,-577,102,7);
+      for(let x=370;x<445;x+=24){c.fillStyle='#ffcc78';c.fillRect(x,-641,12,43);}
+      spire(c);
+      c.fillStyle=grad(c,-780,0,'#54849812','#64919240','#61959bb0');
+      c.globalCompositeOperation='source-atop';c.fillRect(-240,-1120,2440,1140);
+    }
+    const fog=layer('mist',1200,900,-2400,-1300,-100003.5,4);
+    fog.fillStyle=high?'#6d9fac44':climb?'#87abb877':'#7aa6b125';fog.fillRect(0,0,1200,900);
+    const wind=rng(378);
+    for(let i=0;i<300;i++){
+      fog.save();fog.translate(wind()*1200,wind()*900);
+      fog.scale(48+wind()*104,6+wind()*24);
+      const veil=fog.createRadialGradient(0,0,0,0,0,1);
+      veil.addColorStop(0,'#d0edf32b');veil.addColorStop(1,'#a4ced800');
+      fog.fillStyle=veil;fog.fillRect(-1,-1,2,2);fog.restore();
+    }
+    const top=high||climb?100:330;
+    const b=layer('span',3840,high?2220:climb?1900:1200,-2400,top,-100003,1.25);
     b.scale(.8,.8);b.translate(2400,-top);
-    if(!high){
+    if(climb){
+      // A stair wraps around the shaft. Each landing reverses direction.
+      b.fillStyle=grad(b,350,2100,'#1c2938','#324559','#597483');
+      b.fillRect(-525,400,910,1840);
+      for(let x=-520;x<380;x+=110){
+        b.fillStyle='#192737';b.fillRect(x,400,22,1790);
+        for(let y=500;y<2150;y+=208){
+          poly(b,'#102233',x+43,y,x+43,y-80,x+60,y-104,x+77,y-80,x+77,y);
+          b.fillStyle='#e99c55';b.fillRect(x+55,y-80,10,75);light(b,x+60,y-36,60);
+        }
+      }
+      for(const y of [424,434,592,606]){
+        b.fillStyle='#192031';b.fillRect(0,y,1660,7);
+        b.fillStyle='#ad8452';b.fillRect(0,y,1660,2);
+      }
+      for(let x=360;x<1680;x+=368){
+        b.fillStyle='#15212e';b.fillRect(x,407,20,950);
+        b.fillStyle='#977347';b.fillRect(x+5,407,4,950);
+        light(b,x+9,411,39);
+      }
+      tower(b,1350,1250,246,687);
+      ground(b,m,true);
+      for(let i=1;i<Belfry.landings.length;i++){
+        const [x,y]=Belfry.landings[i], [a,d]=Belfry.landings[i-1];
+        const [px,py]=iso(x+.5,y+.5), dir=x===a?-1:1;
+        b.save();b.translate(px,py);b.scale(dir,1);
+        for(let j=4;j<2*(a+d-x-y)-3;j++){
+          const u=j*24,v=j*12;
+          poly(b,'#141c2b',u-68,v+34,u+68,v-34,u+68,v-27,u-68,v+41);
+          poly(b,'#98764b',u-68,v+34,u+68,v-34,u+68,v-32,u-68,v+36);
+        }
+        b.restore();
+      }
+      const car=layer('car',228,270,-114,396,598);
+      for(const x of [30,190]){
+        car.fillStyle='#101922';car.fillRect(x,25,9,188);
+        car.fillStyle='#bd874c';car.fillRect(x,28,2,183);
+        light(car,x,55,26);
+      }
+      car.fillStyle='#182331';car.fillRect(15,21,198,21);
+      car.fillStyle='#f0b968';car.fillRect(15,23,198,4);
+      poly(car,'#161e2e',0,208,114,156,228,208,228,224,114,268,0,224);
+      poly(car,'#ab7840',0,208,114,156,228,208,114,254);
+      poly(car,'#483832',12,208,114,161,216,208,114,249);
+    } else if(!high){
       // Low stone service walkways bolted into the piers, with the swamp still visible.
       for(let x=-1890;x<=1890;x+=540){
         b.fillStyle=grad(b,520,1850,'#2d3747','#111e2a','#142733');

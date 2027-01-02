@@ -14,8 +14,8 @@ class CampaignWorld extends World {
   }
 
   bake(m) {
-    this.below=this.water=null;
-    for(const key of ['water','quays','span']) if(this.textures.exists(key))this.textures.remove(key);
+    this.below=this.water=this.spire=this.crown=this.mist=this.car=null;
+    for(const key of ['water','quays','span','spire','mist','car']) if(this.textures.exists(key))this.textures.remove(key);
     if(!m.area) return super.bake(m);
     paintVista(this,m);
   }
@@ -24,10 +24,30 @@ class CampaignWorld extends World {
     super.drawDark(t,dt,x,y,z);
     if(this.water) {
       this.dark.style.opacity=this.below ? '.28' : '.46';
-      this.water.x=-3300+this.cam.x*.55+(this.calm?0:Math.sin(t*.6)*5);
+      const sky=this.area===Highroad||this.area===Belfry;
+      this.water.x=-3300+this.cam.x*(sky ? .76 : .55)+(this.calm?0:Math.sin(t*.6)*5);
+      this.water.y=-800+(sky?(this.cam.y-1296)*.76:0);
       if(this.below){
-        this.below.x=-2040*.59+this.cam.x*.47;
-        this.below.y=1296-1296*.59+130+(this.area===Highroad?(this.cam.y-1296)*.46:0);
+        const s=this.below.scaleX;
+        this.below.x=-2040*s+this.cam.x*(1-s);
+        this.below.y=(1-s)*this.cam.y+(sky?370:130);
+        if(this.spire){
+          this.spire.x=this.below.x+3720*s-240;
+          this.spire.y=this.below.y+1392*s-1120;
+          if(this.crown){
+            // Keep the crossing clear as the player approaches the planks.
+            const clearance=clamp((Math.abs(this.cam.x-Highroad.upper*48)-90)/250,0,1);
+            const alpha=clearance*clamp((this.cam.y-1050)/130,0,1)*clamp((1500-this.cam.y)/180,0,1);
+            this.crown.setVisible(alpha>0);
+            if(alpha>0){
+              const h=Math.round(1170-this.spire.y);
+              this.crown.setPosition(this.spire.x,this.spire.y).setAlpha(alpha);
+              this.crown.setCrop(0,0,2440,h);
+            }
+          }
+        }
+        this.mist.x=-2400+this.cam.x*.48+(this.calm?0:Math.sin(t*.075)*95);
+        this.mist.y=-1300+this.cam.y*.52;
       }
     } else this.dark.style.opacity='';
   }
@@ -71,6 +91,7 @@ class CampaignWorld extends World {
   }
 
   travel(at,rest=false) {
+    this.ride=null;
     this.area=at.area;
     this.frameBridge();
     this.pending=null;
@@ -101,6 +122,7 @@ class CampaignWorld extends World {
     this.links=Passages.filter(l=>l.area===this.area);
     for(const l of this.links){
       let key=l===Descent[1] || l===Steps[1] ? 'ascent':'descent';
+      if(l===SpireDoor[0])key='ascent';
       if(Lift.includes(l))key=l===Lift[0]?'hoist':'hoistDown';
       if(CrownGate.includes(l))key=this.run.crownOpen?'crystals':l===CrownGate[1]?'capstan':'portcullis';
       const marker=this.marker(key,l);
@@ -262,7 +284,30 @@ class CampaignWorld extends World {
     super.think(e,dt);
   }
 
+  updateRide(dt){
+    const r=this.ride;
+    if(r.t===0){
+      this.prompt=r.back?'Returning to the Spire':'Crossing to the city';
+      $('#goal').textContent=this.prompt;
+    }
+    r.t=Math.min(1,r.t+dt/3);
+    const f=(1-Math.cos(Math.PI*r.t))/2;
+    const d=10*(r.back?1-f:f);
+    this.p.x=Lift[0].x+d;
+    this.p.y=Lift[0].y-d;
+    this.p.moving=false;
+    if(this.car)this.car.x=d*96-114;
+    if(r.t===1){
+      this.ride=null;
+      this.keys={};
+      if(!r.back)this.travel(Lift[1]);
+      this.updatePrompt();
+      this.persist();
+    }
+  }
+
   step(dt) {
+    if(this.ride)return this.updateRide(dt);
     super.step(dt);
     if (this.p.dead > 0 || UI.mode==='end') return;
     if(this.area===Crossing) this.enterArena();
@@ -272,6 +317,7 @@ class CampaignWorld extends World {
   }
 
   updatePrompt(use = false) {
+    if(this.ride)return;
     const p = this.p, r = this.run;
     const near = at => hyp(at.x-p.x,at.y-p.y) < 1.65;
     if(this.area===Armory) return this.armoryPrompt(use,near);
@@ -289,7 +335,8 @@ class CampaignWorld extends World {
       else hint=r.planks?'Use the wooden shortcut to reach the stairs':'Follow the near span right to the Crown Gate';
     }
     else if(this.area===Underworks)hint='Follow the hanging walk right to the swamp stairs';
-    else if(this.area===Shore)hint='Find the brass lift beside the abbey in the east';
+    else if(this.area===Shore)hint='Enter the tall clock tower east of Abbey Steps';
+    else if(this.area===Belfry)hint='Climb the switchbacks to the city cable lift';
     else if(!r.crownOpen && p.y>13)hint='Raise the Crown Gate at the brass wheel';
     else if (this.boss) hint = 'Doors sealed · Defeat the Bone Bishop';
     else if (!this.arenaCleared && Crossing.arena.doors.some(near)) hint = 'Boss arena · Entering seals both doors';
@@ -338,6 +385,15 @@ class CampaignWorld extends World {
       } else if(needsBridge)hint='Lower the wooden bridge at the nearby winch first';
       else hint='F · '+link.label;
       if(use && !barred && !needsBridge){
+        if(Lift.includes(link)){
+          const back=link===Lift[1];
+          if(back)this.travel(Lift[0]);
+          this.ride={back,t:0};
+          this.mouse.l=false;
+          this.updateRide(0);
+          UI.banner(back?'Bellwater Spire':'Crown Gate · City side');
+          return;
+        }
         this.travel(link.to);
         UI.banner(this.area.name);
         this.persist();

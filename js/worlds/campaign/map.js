@@ -147,6 +147,11 @@ function buildArmory(start){
     ox:3,oy:4,w:19,h:18,doors:[door],urns:[],
     decor:[8,11,15,18].flatMap(i=>[-1,1].map(s=>({k:'candle',x:i+s+.5,y:i-s+.5})))};
 }
+const Belfry={
+  name:'The Bellwater Spire',shrines:[],chests:[],pockets:[],
+  // Switchbacks, from the flooded threshold to the cable station.
+  landings:[[40,40],[30,40],[30,25],[20,25],[20,12],[12,12]],
+};
 const Regions = {bridge:Highroad, shore:Shore, crossing:Crossing, under:Underworks};
 const Watches = [Crossing,Highroad,Shore,Armory,Underworks].flatMap(area=>area.shrines.map(s=>({...s,area})));
 const Caches = Object.values(Regions).flatMap(a=>a.chests);
@@ -158,9 +163,10 @@ function passage(a,x,y,b,u,v,forward,back) {
 }
 const CrownGate=passage(Highroad,45.5,8.5,Crossing,5.5,19.5,'Enter the Crown Gate','Return to the Crownspan');
 const Descent=passage(Highroad,3.5,37.5,Underworks,6.5,42.5,'Descend to the Hanging Walk','Climb to the west span');
-const Lift=passage(Shore,46.5,11.5,Crossing,6.5,16.5,'Ride the lift behind the gate','Ride down to Bellwater');
+const SpireDoor=passage(Shore,46.5,11.5,Belfry,40.5,40.5,'Enter the Bellwater Spire','Return to Bellwater');
+const Lift=passage(Belfry,12.5,12.5,Crossing,6.5,16.5,'Ride the cable lift into the city','Ride back to the Bellwater Spire');
 const Steps=passage(Underworks,42.5,15.5,Shore,26.5,37.5,'Descend into Bellwater','Climb to the Hanging Walk');
-const Passages=[...CrownGate,...Descent,...Lift,...Steps];
+const Passages=[...CrownGate,...Descent,...SpireDoor,...Steps,...Lift];
 
 // A three-tile-wide zigzag in grid space makes a straight wooden walkway on screen.
 function layPlanks(g,d){
@@ -228,6 +234,14 @@ function openMap(area,start,run={}) {
       decor.push({k:'candle',x:x+.5,y:y+.5});
     for(const [x,y] of [[8,42],[14,32],[19,36],[26,30],[30,26],[34,21],[38,17],[43,17]]){
       props.push({k:'pillar',x:x+.5,y:y+.5});g[y][x]=T.PROP;
+    }
+  } else if(area===Belfry){
+    let [a,b]=Belfry.landings[0];
+    for(const [x,y] of Belfry.landings){
+      rect(x-1,y-1,a-x+3,b-y+3);
+      rect(x-2,y-2,5,5);
+      decor.push({k:'candle',x:x+2.5,y:y+2.5});
+      a=x;b=y;
     }
   } else {
     // Two loops around the water. A narrow, broken pier leads to the bell tower.
