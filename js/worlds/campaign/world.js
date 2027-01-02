@@ -82,6 +82,8 @@ class CampaignWorld extends World {
 
   travel(at,rest=false) {
     this.ride=null;
+    this.shieldTime=this.shieldCd=0;
+    this.deflected=null;
     this.area=at.area;
     this.frameBridge();
     this.pending=null;
@@ -166,7 +168,54 @@ class CampaignWorld extends World {
 
   // Exploration never needs a wave clear or last-enemy arrow.
   clearRoom() {}
-  pointer() {}
+  pointer(g,px,py) {
+    for(const e of this.ents){
+      if(e.gone || e.d.urn || !this.onScreen(e))continue;
+      const x=e.px, y=e.py, top=y-(e.d.boss?164:65+e.d.r*60);
+      if(e.stagger>0){
+        const pct=e.stagger/(e.d.boss?4:2);
+        e.in.rotation=.3*e.dir;
+        g.fillStyle(0x171221,.9).fillRect(x-25,top-5,50,10);
+        g.fillStyle(0xffcd62,1).fillRect(x-23,top-3,46*pct,6);
+        for(const dx of [-13,0,13]){
+          g.fillTriangle(x+dx-5,top-15,x+dx+5,top-15,x+dx,top-9);
+          g.fillTriangle(x+dx-5,top-15,x+dx+5,top-15,x+dx,top-21);
+        }
+        continue;
+      }
+      if(e.state!=='wind' || e.freeze>0)continue;
+      const f=clamp(1-e.t/e.d.wind,0,1), ready=e.t<=.2;
+      const color=ready?0xfff2ae:0xff613e;
+      // Lean back as the attack loads, then snap forward on release.
+      e.in.rotation=e.dir*(-.34*f+.18*Math.pow(f,8));
+      const r=ready?14:11;
+      g.fillStyle(0x1a0e15,.95).fillCircle(x,top,r+3);
+      g.lineStyle(3,color,1).beginPath().arc(x,top,r,-Math.PI/2,Math.PI*(2*f-.5),false).strokePath();
+      g.fillStyle(color,1).fillRect(x-2,top-7,4,9).fillCircle(x,top+6,2);
+      const floor=this.gfx0;
+      if(e.d.lunge || e.d.shoot){
+        const length=e.d.lunge?e.d.lunge*(e.d.lunge>9?.36:.32):e.d.reach;
+        const a=e.d.lunge||e.d.line?e.ta:Math.atan2(this.p.y-e.y,this.p.x-e.x);
+        const [u,v]=iso(e.x+length*Math.cos(a),e.y+length*Math.sin(a));
+        floor.lineStyle(12,color,.18).lineBetween(x,y,u,v);
+        floor.lineStyle(3,color,.9).lineBetween(x,y,x+(u-x)*f,y+(v-y)*f);
+      }else if(!e.d.boss){
+        const w=(e.d.slam||e.d.reach+.35)*96*Math.SQRT2;
+        floor.fillStyle(color,.06+.1*f).fillEllipse(x,y,w,w/2);
+        floor.lineStyle(2,color,.74).strokeEllipse(x,y,w,w/2);
+      }
+    }
+    const p=this.p;
+    if(!(this.shieldTime>0) || p.dead>0)return;
+    const a=scrAng(p.aim), x=px+Math.cos(a)*31, y=py-39+Math.sin(a)*16;
+    g.fillStyle(0x76eaff,.18).fillEllipse(px,py-35,115,126);
+    g.lineStyle(3,0xb7faff,.95).strokeEllipse(px,py-35,115,126);
+    const face=[{x:x-23,y:y-21},{x,y:y-28},{x:x+23,y:y-21},{x:x+19,y:y+9},{x,y:y+30},{x:x-19,y:y+9}];
+    g.fillStyle(0x164264,.97).fillPoints(face,true);
+    g.lineStyle(4,0xffd485,1).strokePoints(face,true);
+    g.lineStyle(3,0xbdffff,1).lineBetween(x,y-20,x,y+21).lineBetween(x-15,y-7,x+15,y-7);
+    g.fillStyle(0xffffff,1).fillCircle(x,y-7,5);
+  }
 
   sealArena(locked) {
     for (const bar of this.bars) bar.destroy();
@@ -233,7 +282,66 @@ class CampaignWorld extends World {
     for(const ally of this.ents) if(ally.group===e.group) ally.awake=true;
   }
 
+  parry(){
+    const p=this.p;
+    if(!p || p.dead>0 || this.paused || this.ride || p.dashT>0 || this.shieldCd>0)return;
+    this.shieldTime=.24;
+    this.shieldCd=.85;
+    this.deflected=new Set();
+    this.ring(p.x,p.y,.85,0x92efff,.24);
+  }
+
+  hurt(amt,src){
+    const p=this.p;
+    if(p.dead>0 || this.cleared || src?.stagger>0)return;
+    if(this.shieldTime>0){
+      if(!src || src.gone || this.deflected.has(src))return;
+      this.deflected.add(src);
+      Sound.play('block');
+      this.burst(p.x,p.y,0x96edff,14);
+      this.shake(3);
+      if(src.d.boss){
+        src.breakCount=(src.breakCount||0)+1;
+        if(src.breakCount<3){
+          this.say(p.x,p.y,'Parry '+src.breakCount+'/3','#9ef5ff',.6,112);
+          return;
+        }
+        src.breakCount=0;
+      }
+      src.stagger=src.d.boss?4:2;
+      src.state='rest';
+      src.t=.25;
+      src.moving=false;
+      this.say(src.x,src.y,'Stagger · ×2','#ffda7e',.85,src.d.boss?180:115);
+      return;
+    }
+    const before=p.hp;
+    super.hurt(amt,src);
+    if(src?.d.boss && p.hp<before)src.breakCount=0;
+  }
+
+  hit(e,amt,it,o){
+    super.hit(e,e.stagger>0?amt*2:amt,it,o);
+  }
+
+  dot(e,amt){
+    super.dot(e,e.stagger>0?amt*2:amt);
+  }
+
+  send(e,o){
+    if(!(e.stagger>0))super.send(e,o);
+  }
+
+  boomAll(x,y,r,dmg,e,...args){
+    if(!(e.stagger>0))super.boomAll(x,y,r,dmg,e,...args);
+  }
+
   hero(dt) {
+    this.shieldCd=Math.max(0,this.shieldCd-dt);
+    if(this.shieldTime>0 && (this.shieldTime-=dt)<=0){
+      if(this.boss && !this.deflected.has(this.boss))this.boss.breakCount=0;
+      this.deflected=null;
+    }
     RuneLinks.tick(dt);
     super.hero(dt);
   }
@@ -261,6 +369,12 @@ class CampaignWorld extends World {
   }
 
   think(e, dt) {
+    if(e.stagger>0){
+      e.stagger=Math.max(0,e.stagger-dt);
+      e.flash=Math.max(0,e.flash-dt);
+      e.moving=false;
+      return;
+    }
     if (!e.awake && !e.d.urn) {
       // Attacking gives away your position just beyond the bow's range.
       const sight = this.mouse.l ? 10 : 8;
@@ -482,7 +596,7 @@ class CampaignWorld extends World {
   configureMenu() {
     $('#switch-world').textContent = 'World 1 · Roguelite';
     $('#mode-description').textContent = 'World 2 · Find your first weapon in the Old Armoury. Press F to interact and I to open the Cube.';
-    $('#aim-help').textContent = 'Aim and hold left click to fire your Cube weapons';
+    $('#aim-help').textContent = 'Hold left click to fire Cube weapons · Right click to parry';
     $('#spell-keys').textContent = 'Cube';
     $('#spell-help').textContent = 'Each equipped weapon attacks independently. Copies stack.';
     $('#mana').hidden=$('#slots').hidden=true;
@@ -490,6 +604,11 @@ class CampaignWorld extends World {
     $('#cube-title').insertAdjacentHTML?.('afterend','<small class="rotation-hint"><kbd>R</kbd> Rotate while dragging</small>');
     CubeLayout.init();
     CubeHUD.init();
+    $('#mid').insertAdjacentHTML('beforeend','<div id="shield-meter"><i></i><span>Right click · Parry</span></div>');
+    $('#boss').insertAdjacentHTML('beforeend','<div id="stagger-meter"><i></i><span></span></div>');
+    this.shieldFill=$('#shield-meter i');
+    this.breakFill=$('#stagger-meter i');
+    this.breakLabel=$('#stagger-meter span');
     $('#openpack').innerHTML='Cube <kbd>I</kbd>';
     $('#cube-title').textContent='Cube';
     $('#tabs [data-t=evo]').textContent='Weapons';
@@ -525,6 +644,17 @@ const CampaignUI = {
   frame(w){
     BaseUI.frame.call(this,w);
     CubeHUD.update();
+    if(w.shieldFill){
+      w.shieldFill.style.transform='scaleX('+(1-(w.shieldCd||0)/.85)+')';
+      w.shieldFill.style.background=w.shieldTime>0?'#2194ae':'#275067';
+    }
+    const b=w.boss;
+    if(b && w.breakFill){
+      const progress=b.stagger>0?b.stagger/4:(b.breakCount||0)/3;
+      w.breakFill.style.transform='scaleX('+progress+')';
+      const text=b.stagger>0?'Staggered · ×2 damage':'Parry '+(b.breakCount||0)+' / 3';
+      if(w.breakLabel.textContent!==text)w.breakLabel.textContent=text;
+    }
   },
   resume(){
     $('#toasts').hidden=false;

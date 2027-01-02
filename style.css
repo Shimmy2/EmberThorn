@@ -142,3 +142,8 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 20px; text-align: 
 .item.pick-shape[data-turn="0"] em { right:50%; }
 #cube-preview :is(.pick-shape,.hammer-shape)[data-turn="2"] .charge-diamonds { top:auto; bottom:3px; }
 #cube-preview :is(.pick-shape,.hammer-shape)[data-turn="3"] .charge-diamonds { justify-content:flex-start; }
+
+#shield-meter, #stagger-meter { position:relative; isolation:isolate; margin-top:4px; background:#0b1521eb; text-align:center; font: bold 14px/21px system-ui; color:#fff9e8; text-shadow:0 1px 3px #000; }
+#shield-meter i, #stagger-meter i { position:absolute; inset:0; z-index:-1; transform-origin:left; background:#966125; }
+#stagger-meter { border:1px solid #deb170; }
+#stagger-meter::after { content:""; position:absolute; inset:0 33.333%; border-inline:1px solid #ffe7b380; }

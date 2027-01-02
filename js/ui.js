@@ -12,7 +12,14 @@ const BaseUI = {
     if(!campaignMode) SLOTS.forEach(([k, key]) => { const b = el('div', 'slot', `<span class="key">${key}</span><i class="ic"></i><i class="cd"></i><b class="left"></b>`); $('#hotbar').append(b); b.dataset.s = k; this.H.slots.push({ k, b, cd: b.children[2], left: b.children[3] }); });
     for (const bag in BAGS) { const g = $('#' + bag); g.style.aspectRatio = `${BAGS[bag].w}/${BAGS[bag].h}`; g.querySelector('.cells').style.gridTemplateColumns = `repeat(${BAGS[bag].w},1fr)`; for (let i = 0; i < BAGS[bag].w * BAGS[bag].h; i++) g.querySelector('.cells').append(el('i')); }
     addEventListener('mousemove', e => { world.mouse.x = e.clientX; world.mouse.y = e.clientY; });
-    addEventListener('mousedown', e => { if (this.mode !== 'play' || e.target.closest('button,.panel')) return; if (e.button === 0) world.mouse.l = true; if (!campaignMode && e.button === 2) world.castQ = 'rmb'; });
+    addEventListener('mousedown', e => {
+      if (this.mode !== 'play' || e.target.closest('button,.panel')) return;
+      if (e.button === 0) world.mouse.l = true;
+      if (e.button === 2) {
+        if (campaignMode) world.parry();
+        else world.castQ = 'rmb';
+      }
+    });
     addEventListener('mouseup', e => { if (e.button === 0) world.mouse.l = false; }); addEventListener('contextmenu', e => e.preventDefault());
     addEventListener('blur', () => { world.keys = {}; world.mouse.l = false; if (this.mode === 'play' && !Net.on) this.pause(); });
     addEventListener('keydown', e => {

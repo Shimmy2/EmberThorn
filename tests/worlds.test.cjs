@@ -10,7 +10,7 @@ const read = file => readFileSync(resolve(__dirname,'..',file),'utf8');
 function boot(search, storage = new Map()) {
   const elements = new Map();
   function element() {
-    return {setAttribute(k,v){this[k]=v;},blur(){},click(){this.onclick();},style:{setProperty(){}}, dataset:{}, children:[], classList:{toggle(){},add(){},remove(){}},
+    return {insertAdjacentHTML(){},setAttribute(k,v){this[k]=v;},blur(){},click(){this.onclick();},style:{setProperty(){}}, dataset:{}, children:[], classList:{toggle(){},add(){},remove(){}},
       set innerHTML(value){this.html=value;this.children=[];},get innerHTML(){return this.html;},
       append(...nodes){ this.children.push(...nodes); }, querySelector:element };
   }
@@ -724,6 +724,7 @@ test('rune directions follow actual edges, rotation, stash and reload',()=>{
   const {world:w,Pack,Save,Highroad,find,makeItem}=boot('?world=2');
   startBridge(w,find,Pack);
   const sword=Pack.slots.main;
+  assert.ok(Pack.move(sword,2,0,'war'));
   const c=Highroad.chests.find(c=>c.id==='runeforge');
   Object.assign(w.p,c);
   w.updatePrompt(true);
@@ -753,6 +754,7 @@ test('Twin Rune grants both swords independent charges on the same tick',()=>{
   const {world:w,Pack,find,makeItem}=boot('?world=2');
   startBridge(w,find,Pack);
   const a=Pack.slots.main, b=makeItem('sword'), r=makeItem('twinRune');
+  assert.ok(Pack.move(a,2,0));
   Pack.add(r);Pack.add(b);
   Pack.move(r,3,3);Pack.move(b,4,0);
   assert.equal(a.runePower,.7);
@@ -974,6 +976,7 @@ test('each identical rune adds one charge slot even after multiple cycles',()=>{
   const {world:w,Pack,find,makeItem,RuneLinks}=boot('?world=2');
   startBridge(w,find,Pack);
   const sword=Pack.slots.main;
+  assert.ok(Pack.move(sword,2,0));
   for(let i=0;i<3;i++){
     const r=makeItem('twinRune');
     Pack.add(r,['stash']);
@@ -989,7 +992,7 @@ test('eight runes around a sword survive reload and power eight successive attac
   const {world:w,Pack,Save,find,makeItem,RuneLinks,CubeHUD,UI}=boot('?world=2');
   startBridge(w,find,Pack);
   Pack.slots.main.turn=1;
-  assert.ok(Pack.move(Pack.slots.main,0,3));
+  assert.ok(Pack.move(Pack.slots.main,1,3));
   for(const [x,y,turn] of [[1,2,1],[2,2,1],[4,2,1],[5,2,1],[1,4,3],[2,4,3],[4,4,3],[5,4,3]]){
     const r=makeItem('focusRune');
     r.turn=turn;
@@ -1026,7 +1029,7 @@ test('painted Cube only accepts its 27 cells and painted weapon shapes',()=>{
   const rows=Array.from({length:7},(_,y)=>Array.from({length:7},(_,x)=>
     Pack.hits(r,x,y,'war')?'#':'.').join(''));
   assert.deepEqual(rows,['..#.#..','.##.##.','.##.##.','#######','.##.##.','.##.##.','..#.#..']);
-  for(const [key,x,y,w,h] of [['sword',2,0,1,6],['bow',1,1,2,2],['mace',1,3,3,4]]){
+  for(const [key,x,y,w,h] of [['sword',2,0,1,5],['bow',1,1,2,2],['mace',1,3,3,3]]){
     Pack.reset();
     const item=makeItem(key);
     Pack.add(item,['stash']);
@@ -1036,7 +1039,7 @@ test('painted Cube only accepts its 27 cells and painted weapon shapes',()=>{
     assert.equal(Pack.size(item).h,h);
     let used=0;
     for(let i=0;i<7;i++)for(let j=0;j<7;j++)if(Pack.hits(r,i,j,'war')?.includes(item))used++;
-    assert.equal(used,key==='bow'?4:6);
+    assert.equal(used,key==='bow'?4:5);
     assert.ok(Pack.send(item,'stash'));
   }
   const rogue=boot('');
@@ -1070,7 +1073,7 @@ test('legacy saves repack invalid weapons without losing gear even with a full s
   for(let n=0;n<2;n++){
     assert.ok(Save.load());
     assert.equal(Pack.items.length,12);
-    assert.equal(Pack.war.length,2);
+    assert.equal(Pack.war.length,4);
     for(const it of Pack.items)assert.equal(Pack.hits(it,it.gx,it.gy)?.length,0);
     assert.ok(Save.write());
   }
@@ -1098,7 +1101,7 @@ test('R during drag rotates all weapon and rune previews, only committing on a v
     emit(type,{type});
   };
   for(const [key,x,y,w,h] of [
-    ['sword',150,175,6,1],['mace',150,175,4,3],['axe',100,125,2,1],['staff',125,175,3,1],
+    ['sword',150,175,5,1],['mace',150,175,3,3],['axe',100,125,2,1],['staff',125,175,3,1],
     ['focusRune',125,125,1,1],['twinRune',125,125,1,1],['bendRune',125,125,1,1]
   ]){
     Pack.reset();
@@ -1208,7 +1211,7 @@ test('stash and Cube share every weapon silhouette and orientation across saves'
   assert.ok(Save.write() && Save.load());
   const restored=Pack.find('sword','stash');
   assert.equal(restored.turn,1);
-  assert.equal(Pack.size(restored).w,6);
+  assert.equal(Pack.size(restored).w,5);
   assert.equal(Pack.size(restored).h,1);
 });
 
@@ -1327,4 +1330,77 @@ test('the Spire lift crosses horizontally in both directions and leaves the gate
   assert.equal(w.p.x,Passages[8].x);
   assert.equal(w.ride,null);
   assert.equal(w.run.crownOpen,false);
+});
+
+test('right click parries simultaneous hits once per attacker and staggers for two seconds',()=>{
+  const {world:w,Pack,find,emit}=boot('?world=2');
+  startBridge(w,find,Pack);
+  const a=w.ents[0], b=w.ents[1], hp=w.p.hp;
+  w.cur=[w.p.x+1,w.p.y];
+  w.p.inv=0;
+  const click={button:2,target:{closest:()=>false}};
+  emit('mousedown',{...click,button:0});
+  assert.equal(w.mouse.l,true);
+  assert.equal(w.shieldTime,0);
+  emit('mouseup',{...click,button:0});
+  emit('mousedown',click);
+  assert.equal(w.mouse.l,false);
+  w.hero(.22);
+  w.hurt(20,a);
+  w.hurt(20,b);
+  assert.equal(w.p.hp,hp);
+  assert.equal(a.stagger,2);
+  assert.equal(b.stagger,2);
+  w.think(a,.5);
+  w.hurt(20,a);
+  assert.equal(a.stagger,1.5);
+  const before=a.hp;
+  w.dot(a,5);
+  assert.equal(a.hp,before-10);
+  w.hero(.04);
+  emit('mousedown',click);
+  assert.ok(w.shieldTime<=0);
+  w.hurt(10,w.ents[2]);
+  assert.ok(w.p.hp<hp);
+  w.think(a,1.6);
+  w.dot(a,5);
+  assert.equal(a.hp,before-15);
+  w.hero(.6);
+  emit('mousedown',click);
+  assert.ok(w.shieldTime>0);
+});
+
+test('boss stagger takes three distinct parries, resets on whiff or damage and wears off',()=>{
+  const {world:w,find}=boot('?world=2');
+  find('#play').onclick();
+  w.run.checkpoint=0;
+  w.respawn();
+  Object.assign(w.p,{x:10.5,y:7.5,inv:0});
+  w.enterArena();
+  const b=w.boss;
+  w.cur=[11,7];
+  const deflect=()=>{
+    w.parry();
+    for(let i=0;i<5;i++)w.hurt(10,b);
+    w.hero(.9);
+  };
+  deflect();
+  assert.equal(b.breakCount,1);
+  w.parry();w.hero(.9);
+  assert.equal(b.breakCount,0);
+  deflect();
+  w.hurt(10,b);
+  assert.equal(b.breakCount,0);
+  w.hero(.9);
+  deflect();deflect();
+  assert.equal(b.breakCount,2);
+  assert.ok(!b.stagger);
+  deflect();
+  assert.equal(b.stagger,4);
+  const before=b.hp;
+  w.dot(b,10);
+  assert.equal(b.hp,before-20);
+  w.think(b,4);
+  assert.equal(b.stagger,0);
+  assert.equal(b.breakCount,0);
 });
