@@ -1,4 +1,5 @@
 const CAMPAIGN_PARRY_WINDOW = .36;
+const STAGGER_DURATION = { enemy: 3, boss: 5 };
 const CAMPAIGN_LUNGES = {
   skel: { reach: 3.1, wind: .74, speed: 14, duration: .44 },
   imp: { reach: 2.8, wind: .68, speed: 14, duration: .42 },
@@ -187,7 +188,7 @@ class CampaignWorld extends World {
       if(e.gone || e.d.urn || !this.onScreen(e))continue;
       const x=e.px, y=e.py, top=y-(e.d.boss?164:65+e.d.r*60);
       if(e.stagger>0){
-        const pct=e.stagger/(e.d.boss?4:2);
+        const pct=e.stagger/(e.d.boss?STAGGER_DURATION.boss:STAGGER_DURATION.enemy);
         e.in.rotation=.3*e.dir;
         g.fillStyle(0x171221,.9).fillRect(x-25,top-5,50,10);
         g.fillStyle(0xffcd62,1).fillRect(x-23,top-3,46*pct,6);
@@ -346,7 +347,7 @@ class CampaignWorld extends World {
         }
         src.breakCount=0;
       }
-      src.stagger=src.d.boss?4:2;
+      src.stagger=src.d.boss?STAGGER_DURATION.boss:STAGGER_DURATION.enemy;
       src.state='rest';
       src.t=.25;
       src.moving=false;
@@ -744,7 +745,7 @@ const CampaignUI = {
     }
     const b=w.boss;
     if(b && w.breakFill){
-      const progress=b.stagger>0?b.stagger/4:(b.breakCount||0)/3;
+      const progress=b.stagger>0?b.stagger/STAGGER_DURATION.boss:(b.breakCount||0)/3;
       w.breakFill.style.transform='scaleX('+progress+')';
       const text=b.stagger>0?'Staggered · ×2 damage':'Parry '+(b.breakCount||0)+' / 3';
       if(w.breakLabel.textContent!==text)w.breakLabel.textContent=text;

@@ -1367,7 +1367,7 @@ test('the Spire lift crosses horizontally in both directions and leaves the gate
   assert.equal(w.run.crownOpen,false);
 });
 
-test('right click parries simultaneous hits once per attacker and staggers for two seconds',()=>{
+test('right click parries simultaneous hits once per attacker and staggers for three seconds',()=>{
   const {world:w,Pack,find,emit}=boot('?world=2');
   startBridge(w,find,Pack);
   const a=w.ents[0], b=w.ents[1], hp=w.p.hp;
@@ -1384,11 +1384,11 @@ test('right click parries simultaneous hits once per attacker and staggers for t
   w.hurt(20,a);
   w.hurt(20,b);
   assert.equal(w.p.hp,hp);
-  assert.equal(a.stagger,2);
-  assert.equal(b.stagger,2);
+  assert.equal(a.stagger,3);
+  assert.equal(b.stagger,3);
   w.think(a,.5);
   w.hurt(20,a);
-  assert.equal(a.stagger,1.5);
+  assert.equal(a.stagger,2.5);
   const before=a.hp;
   w.dot(a,5);
   assert.equal(a.hp,before-10);
@@ -1397,7 +1397,7 @@ test('right click parries simultaneous hits once per attacker and staggers for t
   assert.ok(w.shieldTime<=0);
   w.hurt(10,w.ents[2]);
   assert.ok(w.p.hp<hp);
-  w.think(a,1.6);
+  w.think(a,2.6);
   w.dot(a,5);
   assert.equal(a.hp,before-15);
   w.hero(.6);
@@ -1431,11 +1431,11 @@ test('boss stagger takes three distinct parries, resets on whiff or damage and w
   assert.equal(b.breakCount,2);
   assert.ok(!b.stagger);
   deflect();
-  assert.equal(b.stagger,4);
+  assert.equal(b.stagger,5);
   const before=b.hp;
   w.dot(b,10);
   assert.equal(b.hp,before-20);
-  w.think(b,4);
+  w.think(b,5);
   assert.equal(b.stagger,0);
   assert.equal(b.breakCount,0);
 });
